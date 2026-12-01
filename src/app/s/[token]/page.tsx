@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { ShieldCheck, MapPin, Clock, PhoneCall } from "lucide-react";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Avatar, Badge, Card } from "@/components/ui/primitives";
 
 interface ShareData {
   proposerFirstName: string;
@@ -53,10 +53,10 @@ export default function TrustedContactSharePage({
         <Card className="space-y-4">
           <div className="flex items-center gap-3">
             {data.partnerAvatarDataUri && (
-              <img
+              <Avatar
                 src={data.partnerAvatarDataUri}
                 alt={`${data.partnerFirstName} avatar`}
-                className="h-14 w-14 rounded-2xl border border-border"
+                size={56}
               />
             )}
             <div>

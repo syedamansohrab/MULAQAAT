@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, BarChart3 } from "lucide-react";
 import { AppHeader, Badge, Button, Card } from "@/components/ui/primitives";
@@ -20,7 +20,7 @@ export default function AdminPage() {
   const [meetThroughRate, setMeetThroughRate] = useState(0);
   const [forbidden, setForbidden] = useState(false);
 
-  async function loadAdmin() {
+  const loadAdmin = useCallback(async () => {
     const [qRes, mRes] = await Promise.all([
       fetch("/api/admin/queue"),
       fetch("/api/admin/metrics"),
@@ -38,11 +38,11 @@ export default function AdminPage() {
     setReports(qData.reports ?? []);
     setFunnel(mData.funnel ?? {});
     setMeetThroughRate(mData.meetThroughRatePercent ?? 0);
-  }
+  }, [router]);
 
   useEffect(() => {
     loadAdmin();
-  }, []);
+  }, [loadAdmin]);
 
   async function resolveReport(reportId: string, decision: "resolved" | "dismissed") {
     await fetch("/api/admin/queue", {

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { useCallback, useEffect, useState, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
+  CheckCheck,
   Clock,
   Flag,
   HeartHandshake,
@@ -13,9 +14,10 @@ import {
   Send,
   ShieldAlert,
   Share2,
+  SlidersHorizontal,
 } from "lucide-react";
 import { COPY } from "@/copy/en";
-import { AppHeader, Badge, Button, Card } from "@/components/ui/primitives";
+import { AppHeader, Avatar, Badge, Button, Card, Modal } from "@/components/ui/primitives";
 
 interface ChatMessage {
   id: string;
@@ -55,15 +57,23 @@ export default function ChatDetailPage({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [meetPlan, setMeetPlan] = useState<MeetPlan | null>(null);
   const [draft, setDraft] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
   const [warningPrompt, setWarningPrompt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showEvalTools, setShowEvalTools] = useState(false);
   const [showExit, setShowExit] = useState(false);
   const [showMeet, setShowMeet] = useState(false);
   const [showCheckin, setShowCheckin] = useState(false);
   const [venueName, setVenueName] = useState("Third Wave Coffee");
   const [venueArea, setVenueArea] = useState("Indiranagar, Bengaluru");
+  const [slot1Input, setSlot1Input] = useState(() =>
+    new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString().slice(0, 16)
+  );
+  const [slot2Input, setSlot2Input] = useState(() =>
+    new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString().slice(0, 16)
+  );
 
-  async function fetchChat() {
+  const fetchChat = useCallback(async () => {
     const res = await fetch(`/api/conversations/${id}/messages`);
     if (res.status === 401) {
       router.push("/login");
@@ -75,7 +85,7 @@ export default function ChatDetailPage({
     setOtherUser(data.otherUser);
     setMessages(data.messages ?? []);
     setMeetPlan(data.meetPlan ?? null);
-  }
+  }, [id, router]);
 
   useEffect(() => {
     fetchChat();
@@ -83,16 +93,17 @@ export default function ChatDetailPage({
       if (document.visibilityState === "visible") fetchChat();
     }, 3000);
     return () => clearInterval(interval);
-  }, [id]);
+  }, [fetchChat]);
 
   async function sendMessage(acknowledgeWarning = false) {
     if (!draft.trim()) return;
     setError(null);
+    const bodyText = draft;
     const res = await fetch(`/api/conversations/${id}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        body: draft,
+        body: bodyText,
         clientMsgId: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         acknowledgeWarning,
       }),
@@ -108,7 +119,16 @@ export default function ChatDetailPage({
     }
     setWarningPrompt(null);
     setDraft("");
-    await fetchChat();
+
+    if (data.personaReply) {
+      setIsTyping(true);
+      setTimeout(async () => {
+        setIsTyping(false);
+        await fetchChat();
+      }, 900);
+    } else {
+      await fetchChat();
+    }
   }
 
   async function timeTravel(offsetHours: number) {
@@ -139,8 +159,8 @@ export default function ChatDetailPage({
 
   async function proposeMeet(e: React.FormEvent) {
     e.preventDefault();
-    const s1 = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
-    const s2 = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+    const s1 = new Date(slot1Input).toISOString();
+    const s2 = new Date(slot2Input).toISOString();
     await fetch(`/api/conversations/${id}/meet`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -150,11 +170,11 @@ export default function ChatDetailPage({
     await fetchChat();
   }
 
-  async function acceptMeet() {
+  async function acceptMeet(chosenSlot: "slot1" | "slot2") {
     await fetch(`/api/conversations/${id}/meet`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "accept", chosenSlot: "slot1" }),
+      body: JSON.stringify({ action: "accept", chosenSlot }),
     });
     await fetchChat();
   }
@@ -196,31 +216,40 @@ export default function ChatDetailPage({
   return (
     <>
       <AppHeader />
-      <main className="mx-auto max-w-3xl px-4 py-6 space-y-4">
+      <main className="mx-auto max-w-3xl px-4 py-5 pb-24 sm:pb-10 space-y-4">
+        {/* Chat Header */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <Link href="/chats" className="p-2 rounded-xl hover:bg-surface-muted">
+            <Link href="/chats" className="p-2 rounded-xl hover:bg-surface-muted min-h-[44px] inline-flex items-center">
               <ArrowLeft className="w-4 h-4" />
             </Link>
             {otherUser?.avatarDataUri && (
-              <img
-                src={otherUser.avatarDataUri}
-                alt={otherUser.firstName}
-                className="h-10 w-10 rounded-xl border border-border"
-              />
+              <Avatar src={otherUser.avatarDataUri} alt={otherUser.firstName} size={44} />
             )}
             <div>
               <h1 className="font-semibold text-ink">{otherUser?.firstName ?? "Chat"}</h1>
-              <Badge tone="neutral">{state.replaceAll("_", " ")}</Badge>
+              <div className="flex items-center gap-2">
+                <Badge tone={state === "NUDGED" ? "warning" : state === "MEET_PLANNED" || state === "MET" ? "success" : "neutral"}>
+                  {state.replaceAll("_", " ")}
+                </Badge>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setShowMeet(!showMeet)}>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button variant="secondary" onClick={() => setShowMeet(true)}>
               <Calendar className="w-4 h-4" /> Plan meet
             </Button>
-            <Button variant="ghost" onClick={() => setShowExit(!showExit)}>
+            <Button variant="ghost" onClick={() => setShowExit(true)}>
               <HeartHandshake className="w-4 h-4" /> Kind exit
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => setShowEvalTools(!showEvalTools)}
+              aria-label="Evaluator time-travel controls"
+              title="Evaluator Time-Travel"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
             </Button>
             <Button variant="ghost" onClick={reportUser} aria-label="Report user">
               <Flag className="w-4 h-4" />
@@ -231,23 +260,25 @@ export default function ChatDetailPage({
           </div>
         </div>
 
-        {/* Demo Time-Travel Bar */}
-        <div className="rounded-xl border border-dashed border-accent/40 bg-accent-soft/50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="flex items-center gap-1.5 font-medium text-accent">
-            <Clock className="w-3.5 h-3.5" /> Demo Time-Travel:
-          </span>
-          <div className="flex gap-2">
-            <button onClick={() => timeTravel(0)} className="underline">
-              Now
-            </button>
-            <button onClick={() => timeTravel(49)} className="underline">
-              +49h (Nudge)
-            </button>
-            <button onClick={() => timeTravel(73)} className="underline">
-              +73h (Rest)
-            </button>
+        {/* Collapsible Evaluator Time-Travel Drawer */}
+        {showEvalTools && (
+          <div className="rounded-xl border border-accent/30 bg-accent-soft/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="flex items-center gap-1.5 font-medium text-accent">
+              <Clock className="w-3.5 h-3.5" /> Evaluator Time-Travel:
+            </span>
+            <div className="flex gap-3">
+              <button onClick={() => timeTravel(0)} className="font-medium hover:underline">
+                Reset (Now)
+              </button>
+              <button onClick={() => timeTravel(49)} className="font-medium hover:underline">
+                +49h (Nudge)
+              </button>
+              <button onClick={() => timeTravel(73)} className="font-medium hover:underline">
+                +73h (Rest)
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {state === "NUDGED" && (
           <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-sm text-warning">
@@ -264,83 +295,8 @@ export default function ChatDetailPage({
           </Card>
         )}
 
-        {meetPlan && (
-          <Card className="border-success/40 bg-emerald-500/5 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-sm text-success">
-                First Meet Plan: {meetPlan.venueName} ({meetPlan.venueArea})
-              </span>
-              <Badge tone="success">{meetPlan.status}</Badge>
-            </div>
-            <div className="flex flex-wrap gap-2 pt-1">
-              {meetPlan.status === "proposed" && (
-                <Button onClick={acceptMeet}>Accept Slot 1</Button>
-              )}
-              <Link
-                href={`/s/${meetPlan.shareToken}`}
-                target="_blank"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-ink"
-              >
-                <Share2 className="w-3.5 h-3.5" /> Open Trusted-Contact Safety Link
-              </Link>
-              <Button variant="secondary" onClick={() => setShowCheckin(!showCheckin)}>
-                Post-meet check-in
-              </Button>
-            </div>
-          </Card>
-        )}
-
-        {showCheckin && (
-          <Card className="space-y-3">
-            <h2 className="font-semibold text-sm text-ink">Private post-meet check-in</h2>
-            <p className="text-xs text-ink-muted">
-              Only Mulaqaat sees this — never shared with your match.
-            </p>
-            <Button onClick={submitCheckin}>Confirm: Felt safe &amp; matched profile</Button>
-          </Card>
-        )}
-
-        {showMeet && (
-          <Card>
-            <form onSubmit={proposeMeet} className="space-y-3">
-              <h2 className="font-semibold text-sm text-ink">Propose a public first meet</h2>
-              <div className="grid sm:grid-cols-2 gap-2">
-                <input
-                  value={venueName}
-                  onChange={(e) => setVenueName(e.target.value)}
-                  placeholder="Public café name"
-                  className="rounded-xl border border-border bg-canvas px-3 py-2 text-sm"
-                />
-                <input
-                  value={venueArea}
-                  onChange={(e) => setVenueArea(e.target.value)}
-                  placeholder="Neighbourhood, City"
-                  className="rounded-xl border border-border bg-canvas px-3 py-2 text-sm"
-                />
-              </div>
-              <Button type="submit">Send 2 time slots</Button>
-            </form>
-          </Card>
-        )}
-
-        {showExit && (
-          <Card className="space-y-2">
-            <h2 className="font-semibold text-sm text-ink">Choose a kind exit</h2>
-            <div className="space-y-2">
-              {COPY.chat.kindExitTemplates.map((tpl) => (
-                <button
-                  key={tpl}
-                  onClick={() => kindExit(tpl)}
-                  className="w-full text-left rounded-xl border border-border p-3 text-sm hover:bg-surface-muted"
-                >
-                  {tpl}
-                </button>
-              ))}
-            </div>
-          </Card>
-        )}
-
-        <Card className="space-y-3 min-h-[280px] max-h-[420px] overflow-y-auto">
+        {/* Messages + Inline Meet Card */}
+        <Card className="space-y-3 min-h-[300px] max-h-[440px] overflow-y-auto">
           {messages.length === 0 ? (
             <p className="text-sm text-ink-muted text-center py-10">
               No messages yet. Say hello thoughtfully!
@@ -348,23 +304,77 @@ export default function ChatDetailPage({
           ) : (
             messages.map((m) => {
               const isOther = otherUser && m.senderId === otherUser.id;
+              const timeStr = new Date(m.createdAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              });
               return (
                 <div
                   key={m.id}
                   className={`flex flex-col ${isOther ? "items-start" : "items-end"}`}
                 >
                   <div
-                    className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm ${
+                    className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                       isOther
-                        ? "bg-surface-muted text-ink"
-                        : "bg-accent text-accent-fg"
+                        ? "bg-surface-muted text-ink rounded-bl-sm"
+                        : "bg-accent text-accent-fg rounded-br-sm"
                     }`}
                   >
                     {m.body}
                   </div>
+                  <span className="mt-1 px-1 inline-flex items-center gap-1 text-[10px] text-ink-muted">
+                    {timeStr}
+                    {!isOther && <CheckCheck className="w-3 h-3 text-accent" />}
+                  </span>
                 </div>
               );
             })
+          )}
+
+          {isTyping && (
+            <div className="flex items-start">
+              <div className="rounded-2xl bg-surface-muted px-3.5 py-2 text-xs text-ink-muted animate-pulse">
+                {otherUser?.firstName ?? "Match"} is typing...
+              </div>
+            </div>
+          )}
+
+          {meetPlan && (
+            <div className="rounded-2xl border border-success/40 bg-emerald-500/5 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-sm text-success">
+                  First Meet: {meetPlan.venueName}
+                </span>
+                <Badge tone="success">{meetPlan.status}</Badge>
+              </div>
+              <p className="text-xs text-ink-muted">{meetPlan.venueArea}</p>
+              {meetPlan.acceptedSlot ? (
+                <p className="text-xs font-medium text-ink">
+                  Confirmed: {new Date(meetPlan.acceptedSlot).toLocaleString()}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" onClick={() => acceptMeet("slot1")}>
+                    Accept {new Date(meetPlan.slot1).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}
+                  </Button>
+                  <Button variant="secondary" onClick={() => acceptMeet("slot2")}>
+                    Accept {new Date(meetPlan.slot2).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}
+                  </Button>
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Link
+                  href={`/s/${meetPlan.shareToken}`}
+                  target="_blank"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-muted"
+                >
+                  <Share2 className="w-3.5 h-3.5" /> Trusted-Contact Safety Link
+                </Link>
+                <Button variant="ghost" onClick={() => setShowCheckin(true)}>
+                  Post-meet check-in
+                </Button>
+              </div>
+            </div>
           )}
         </Card>
 
@@ -404,6 +414,79 @@ export default function ChatDetailPage({
             </Button>
           </form>
         )}
+
+        {/* Modals */}
+        <Modal open={showExit} onClose={() => setShowExit(false)} title="Choose a kind exit">
+          <p className="text-xs text-ink-muted">
+            Ending a conversation kindly frees your active slot immediately with zero guilt.
+          </p>
+          <div className="space-y-2">
+            {COPY.chat.kindExitTemplates.map((tpl) => (
+              <button
+                key={tpl}
+                onClick={() => kindExit(tpl)}
+                className="w-full text-left rounded-xl border border-border p-3 text-sm hover:bg-surface-muted transition"
+              >
+                {tpl}
+              </button>
+            ))}
+          </div>
+        </Modal>
+
+        <Modal open={showMeet} onClose={() => setShowMeet(false)} title="Propose a public first meet">
+          <form onSubmit={proposeMeet} className="space-y-3">
+            <div>
+              <label className="text-xs font-medium text-ink-muted">Public café or venue</label>
+              <input
+                value={venueName}
+                onChange={(e) => setVenueName(e.target.value)}
+                required
+                className="mt-1 w-full rounded-xl border border-border bg-canvas px-3 py-2.5 min-h-[44px] text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-ink-muted">Neighbourhood, City</label>
+              <input
+                value={venueArea}
+                onChange={(e) => setVenueArea(e.target.value)}
+                required
+                className="mt-1 w-full rounded-xl border border-border bg-canvas px-3 py-2.5 min-h-[44px] text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-ink-muted">Option 1</label>
+              <input
+                type="datetime-local"
+                value={slot1Input}
+                onChange={(e) => setSlot1Input(e.target.value)}
+                required
+                className="mt-1 w-full rounded-xl border border-border bg-canvas px-3 py-2.5 min-h-[44px] text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-ink-muted">Option 2</label>
+              <input
+                type="datetime-local"
+                value={slot2Input}
+                onChange={(e) => setSlot2Input(e.target.value)}
+                required
+                className="mt-1 w-full rounded-xl border border-border bg-canvas px-3 py-2.5 min-h-[44px] text-sm"
+              />
+            </div>
+            <Button type="submit" className="w-full">
+              Send 2 time slots
+            </Button>
+          </form>
+        </Modal>
+
+        <Modal open={showCheckin} onClose={() => setShowCheckin(false)} title="Private post-meet check-in">
+          <p className="text-sm text-ink-muted">
+            Only Mulaqaat sees this feedback — it is never shared with your match and powers our meet-through safety metrics.
+          </p>
+          <Button onClick={submitCheckin} className="w-full">
+            Confirm: Felt safe &amp; matched profile
+          </Button>
+        </Modal>
       </main>
     </>
   );

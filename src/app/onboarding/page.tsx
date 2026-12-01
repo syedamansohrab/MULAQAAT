@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Shield, Sparkles } from "lucide-react";
 import { COPY } from "@/copy/en";
 import { AVATAR_PRESETS, generateAvatarDataUri } from "@/domain/avatars";
-import { Button, Card } from "@/components/ui/primitives";
+import { Avatar, Button, Card } from "@/components/ui/primitives";
 
 const VALUES_QUESTIONS = [
   "I prefer slow, quiet weekends over packed social calendars.",
@@ -261,10 +261,10 @@ export default function OnboardingPage() {
                     avatarSeed === preset ? "border-accent" : "border-transparent"
                   }`}
                 >
-                  <img
+                  <Avatar
                     src={generateAvatarDataUri(preset)}
                     alt={preset}
-                    className="h-12 w-12 rounded-xl"
+                    size={48}
                   />
                 </button>
               ))}

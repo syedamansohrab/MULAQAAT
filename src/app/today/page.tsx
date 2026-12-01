@@ -1,11 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bookmark, Heart, Sparkles, X, ArrowRight } from "lucide-react";
+import {
+  Bookmark,
+  Briefcase,
+  CheckCircle2,
+  Heart,
+  MapPin,
+  Sparkles,
+  X,
+  ArrowRight,
+  MessageSquarePlus,
+} from "lucide-react";
 import { COPY } from "@/copy/en";
-import { AppHeader, Badge, Button, Card } from "@/components/ui/primitives";
+import { AppHeader, Avatar, Badge, Button, Card, Modal } from "@/components/ui/primitives";
 
 interface IntroItem {
   id: string;
@@ -30,12 +40,17 @@ interface IntroItem {
 export default function TodayPage() {
   const router = useRouter();
   const [intros, setIntros] = useState<IntroItem[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [noteModalOpen, setNoteModalOpen] = useState(false);
+  const [selectedPrompt, setSelectedPrompt] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [mutualConvId, setMutualConvId] = useState<string | null>(null);
+  const [mutualName, setMutualName] = useState<string>("");
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  async function loadToday() {
+  const loadToday = useCallback(async () => {
     setLoading(true);
     const res = await fetch("/api/today");
     if (res.status === 401) {
@@ -49,63 +64,83 @@ export default function TodayPage() {
     }
     setIntros(data.intros ?? []);
     setLoading(false);
-  }
+  }, [router]);
 
   useEffect(() => {
     loadToday();
-  }, []);
-
-  async function act(introId: string, action: "interested" | "pass" | "save") {
-    setFeedback(null);
-    const res = await fetch(`/api/intros/${introId}/act`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, note: notes[introId] || undefined }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setFeedback(data.error ?? "Action failed");
-      return;
-    }
-    setIntros((prev) =>
-      prev.map((item) => (item.id === introId ? { ...item, status: data.status } : item))
-    );
-    if (data.mutual && data.conversationId) {
-      setMutualConvId(data.conversationId);
-    }
-  }
+  }, [loadToday]);
 
   const visibleIntros = intros.filter(
     (i) => i.status === "pending" || i.status === "saved"
   );
+  const currentIntro = visibleIntros[Math.min(activeIndex, Math.max(0, visibleIntros.length - 1))];
+
+  async function act(
+    introId: string,
+    action: "interested" | "pass" | "save",
+    noteText?: string,
+    candidateFirstName?: string
+  ) {
+    setFeedback(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/intros/${introId}/act`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, note: noteText || undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback(data.error ?? "Action failed");
+        return;
+      }
+      setIntros((prev) =>
+        prev.map((item) => (item.id === introId ? { ...item, status: data.status } : item))
+      );
+      setNoteModalOpen(false);
+      setNoteDraft("");
+      setActiveIndex(0);
+      if (data.mutual && data.conversationId) {
+        setMutualName(candidateFirstName ?? "your match");
+        setMutualConvId(data.conversationId);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <>
       <AppHeader />
-      <main className="mx-auto max-w-3xl px-4 py-8 space-y-6">
+      <main className="mx-auto max-w-2xl px-4 py-6 pb-24 sm:pb-10 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="font-serif text-3xl text-ink">{COPY.today.title}</h1>
-            <p className="text-sm text-ink-muted">{COPY.today.notForMePrivate}</p>
+            <p className="text-xs text-ink-muted">{COPY.today.notForMePrivate}</p>
           </div>
           <Badge tone="neutral">Drop: 7:00 PM IST</Badge>
         </div>
 
-        {mutualConvId && (
-          <Card className="border-success/40 bg-emerald-500/10 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-semibold text-success">{COPY.today.mutualToast}</p>
-              <p className="text-xs text-ink-muted">
-                A new conversation has been opened using 1 active slot.
-              </p>
-            </div>
-            <Link
-              href={`/chats/${mutualConvId}`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-success px-4 py-2.5 min-h-[44px] text-sm font-medium text-white"
-            >
-              Open chat <ArrowRight className="w-4 h-4" />
-            </Link>
-          </Card>
+        {/* 1-of-3 Stepper Pills */}
+        {visibleIntros.length > 0 && (
+          <div className="flex items-center gap-2" role="tablist" aria-label="Daily introductions">
+            {visibleIntros.map((item, idx) => (
+              <button
+                key={item.id}
+                role="tab"
+                aria-selected={idx === activeIndex}
+                onClick={() => setActiveIndex(idx)}
+                className={`flex-1 rounded-xl py-2 px-3 min-h-[40px] text-xs font-medium border transition ${
+                  idx === activeIndex
+                    ? "bg-accent text-accent-fg border-accent shadow-sm"
+                    : "bg-surface text-ink-muted border-border hover:bg-surface-muted"
+                }`}
+              >
+                {idx + 1} of {visibleIntros.length}
+                {item.status === "saved" ? " · Saved" : ""}
+              </button>
+            ))}
+          </div>
         )}
 
         {feedback && (
@@ -115,14 +150,10 @@ export default function TodayPage() {
         )}
 
         {loading ? (
-          <div className="space-y-4">
-            {[1, 2].map((n) => (
-              <Card key={n} className="h-48 animate-pulse bg-surface-muted" >
-                <div />
-              </Card>
-            ))}
-          </div>
-        ) : visibleIntros.length === 0 ? (
+          <Card className="h-72 animate-pulse bg-surface-muted">
+            <div />
+          </Card>
+        ) : !currentIntro || !currentIntro.candidate ? (
           <Card className="text-center py-12 space-y-3">
             <Sparkles className="w-8 h-8 text-accent mx-auto" />
             <h2 className="font-serif text-2xl text-ink">{COPY.today.emptyTitle}</h2>
@@ -139,88 +170,186 @@ export default function TodayPage() {
             </div>
           </Card>
         ) : (
-          <div className="space-y-5">
-            {visibleIntros.map((intro) => {
-              const c = intro.candidate;
-              if (!c) return null;
-              return (
-                <Card key={intro.id} className="space-y-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
-                      <img
-                        src={c.avatarDataUri}
-                        alt={c.firstName}
-                        className="h-16 w-16 rounded-2xl border border-border"
-                      />
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="font-semibold text-lg text-ink">
-                            {c.firstName}, {c.age}
-                          </h2>
-                          {intro.isStretch && <Badge tone="accent">Stretch pick</Badge>}
-                        </div>
-                        <p className="text-sm text-ink-muted">
-                          {c.roleTitle} · {c.city}
-                        </p>
-                        <p className="text-xs text-ink-muted mt-0.5">
-                          Intent: {c.intent.replaceAll("_", " ")} · {c.timeline}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+          <Card className="space-y-5">
+            {/* Profile Header */}
+            <div className="flex items-start gap-4">
+              <Avatar
+                src={currentIntro.candidate.avatarDataUri}
+                alt={currentIntro.candidate.firstName}
+                size={76}
+              />
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-serif text-2xl text-ink">
+                    {currentIntro.candidate.firstName}, {currentIntro.candidate.age}
+                  </h2>
+                  {currentIntro.isStretch && <Badge tone="accent">Stretch pick</Badge>}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+                  <span className="inline-flex items-center gap-1">
+                    <Briefcase className="w-3.5 h-3.5" /> {currentIntro.candidate.roleTitle}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5" /> {currentIntro.candidate.city}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  <Badge tone="success">
+                    {currentIntro.candidate.intent.replaceAll("_", " ")}
+                  </Badge>
+                  <Badge tone="neutral">{currentIntro.candidate.timeline}</Badge>
+                </div>
+              </div>
+            </div>
 
-                  <div className="rounded-xl bg-surface-muted/70 p-3.5 space-y-1.5">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                      Why you two
-                    </p>
-                    <ul className="space-y-1 text-sm text-ink">
-                      {intro.reasons.map((r) => (
-                        <li key={r}>• {r}</li>
-                      ))}
-                    </ul>
-                  </div>
+            {/* Why You Two */}
+            <div className="rounded-2xl bg-surface-muted/70 p-4 space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Why you two
+              </p>
+              <ul className="space-y-1.5 text-sm text-ink">
+                {currentIntro.reasons.map((r) => (
+                  <li key={r} className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-                  {c.prompts.slice(0, 2).map((p) => (
-                    <div key={p.prompt} className="space-y-1">
-                      <p className="text-xs font-medium text-ink-muted">{p.prompt}</p>
-                      <p className="text-sm text-ink">{p.answer}</p>
-                    </div>
-                  ))}
-
-                  <div className="pt-2 border-t border-border space-y-3">
-                    <input
-                      type="text"
-                      value={notes[intro.id] ?? ""}
-                      onChange={(e) =>
-                        setNotes((prev) => ({ ...prev, [intro.id]: e.target.value }))
-                      }
-                      placeholder="Optional note replying to a prompt..."
-                      maxLength={250}
-                      className="w-full rounded-xl border border-border bg-canvas px-3.5 py-2.5 min-h-[44px] text-sm"
-                    />
-                    <div className="flex flex-wrap gap-2">
-                      <Button onClick={() => act(intro.id, "interested")} className="flex-1">
-                        <Heart className="w-4 h-4" /> Interested
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        onClick={() => act(intro.id, "save")}
-                      >
-                        <Bookmark className="w-4 h-4" /> Save
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        onClick={() => act(intro.id, "pass")}
-                      >
-                        <X className="w-4 h-4" /> Not for me
-                      </Button>
-                    </div>
+            {/* Prompts (tap any prompt to reply with a note) */}
+            <div className="space-y-3">
+              {currentIntro.candidate.prompts.map((p) => (
+                <button
+                  key={p.prompt}
+                  type="button"
+                  onClick={() => {
+                    setSelectedPrompt(p.prompt);
+                    setNoteModalOpen(true);
+                  }}
+                  className="w-full text-left rounded-2xl border border-border bg-canvas/60 p-4 hover:border-accent/50 transition group"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-ink-muted">{p.prompt}</p>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-accent opacity-80 group-hover:opacity-100">
+                      <MessageSquarePlus className="w-3.5 h-3.5" /> Reply
+                    </span>
                   </div>
-                </Card>
-              );
-            })}
-          </div>
+                  <p className="text-sm text-ink mt-1 leading-relaxed">{p.answer}</p>
+                </button>
+              ))}
+            </div>
+
+            {/* Interests */}
+            {currentIntro.candidate.interests.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {currentIntro.candidate.interests.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-border bg-surface-muted/50 px-3 py-1 text-xs text-ink-muted"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* Primary Actions */}
+            <div className="pt-2 border-t border-border flex flex-wrap gap-2">
+              <Button
+                onClick={() => {
+                  setSelectedPrompt(null);
+                  setNoteModalOpen(true);
+                }}
+                className="flex-1"
+              >
+                <Heart className="w-4 h-4" /> Interested
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => act(currentIntro.id, "save")}
+                disabled={submitting}
+              >
+                <Bookmark className="w-4 h-4" /> Save
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => act(currentIntro.id, "pass")}
+                disabled={submitting}
+              >
+                <X className="w-4 h-4" /> Not for me
+              </Button>
+            </div>
+          </Card>
         )}
+
+        {/* Send Interest with Optional Note Modal */}
+        <Modal
+          open={noteModalOpen && Boolean(currentIntro)}
+          onClose={() => setNoteModalOpen(false)}
+          title={`Send interest to ${currentIntro?.candidate?.firstName ?? ""}`}
+        >
+          {selectedPrompt && (
+            <div className="rounded-xl bg-surface-muted p-3 text-xs text-ink-muted">
+              Replying to: <strong className="text-ink">{selectedPrompt}</strong>
+            </div>
+          )}
+          <textarea
+            rows={3}
+            value={noteDraft}
+            onChange={(e) => setNoteDraft(e.target.value)}
+            maxLength={250}
+            placeholder="Write a warm, specific opener (optional)..."
+            className="w-full rounded-xl border border-border bg-canvas p-3 text-sm"
+          />
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => setNoteModalOpen(false)}
+              className="flex-1"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() =>
+                currentIntro &&
+                act(
+                  currentIntro.id,
+                  "interested",
+                  noteDraft,
+                  currentIntro.candidate?.firstName
+                )
+              }
+              disabled={submitting}
+              className="flex-1"
+            >
+              {submitting ? "Sending..." : "Send interest"}
+            </Button>
+          </div>
+        </Modal>
+
+        {/* Mutual Match Celebration Modal */}
+        <Modal
+          open={Boolean(mutualConvId)}
+          onClose={() => setMutualConvId(null)}
+          title="It's mutual!"
+        >
+          <div className="text-center space-y-3 py-2">
+            <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15 text-success mx-auto">
+              <Heart className="w-6 h-6" />
+            </div>
+            <p className="font-serif text-2xl text-ink">{COPY.today.mutualToast}</p>
+            <p className="text-sm text-ink-muted">
+              You and <strong>{mutualName}</strong> both expressed interest. A conversation has been opened using 1 active slot.
+            </p>
+            <Link
+              href={`/chats/${mutualConvId}`}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-success px-4 py-3 min-h-[44px] text-sm font-medium text-white"
+            >
+              Start talking <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </Modal>
       </main>
     </>
   );

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MessageCircle, ArrowRight } from "lucide-react";
-import { AppHeader, Badge, Card } from "@/components/ui/primitives";
+import { AppHeader, Avatar, Badge, Card } from "@/components/ui/primitives";
 
 interface ConvItem {
   id: string;
@@ -45,7 +45,7 @@ export default function ChatsListPage() {
   return (
     <>
       <AppHeader />
-      <main className="mx-auto max-w-3xl px-4 py-8 space-y-6">
+      <main className="mx-auto max-w-3xl px-4 py-8 pb-24 sm:pb-10 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="font-serif text-3xl text-ink">Conversations</h1>
@@ -82,10 +82,10 @@ export default function ChatsListPage() {
                 <Card className="flex items-center justify-between gap-3 hover:border-accent/50 transition">
                   <div className="flex items-center gap-3">
                     {c.otherUser?.avatarDataUri && (
-                      <img
+                      <Avatar
                         src={c.otherUser.avatarDataUri}
                         alt={c.otherUser.firstName}
-                        className="h-12 w-12 rounded-2xl border border-border"
+                        size={48}
                       />
                     )}
                     <div>
