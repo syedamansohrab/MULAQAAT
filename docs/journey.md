@@ -1,0 +1,3 @@
+# Build Journey Log
+
+- **Day 1 (Tue 1 Dec 2026):** Scaffolded Next.js 15 + TypeScript + Tailwind + Drizzle ORM + Vitest; implemented pure domain modules (`age.ts`, `avatars.ts`, `lifecycle.ts`, `scam-rules.ts`, `matching.ts`) with unit tests (>80% domain coverage); generated 19-table Postgres schema migration and verified constraints + cascade erasure with PGlite integration tests; built auth (18+ gate, granular consent, OTP, revocable sessions), Today's Three, slot-capped mutual transactions, anti-ghosting chat + demo time-travel, Plan-a-Meet + expiring Trusted-Contact share link, admin queue + funnel metrics, legal/grievance pages, and `/demo` evaluator guide.
