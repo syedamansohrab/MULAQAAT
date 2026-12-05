@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { getDb } from "./index";
 import {
   consents,
@@ -188,15 +188,14 @@ export async function runSeed() {
     .values({ userId: evalAId, hiddenDomain: "acme-tech.in" })
     .onConflictDoNothing();
 
-  // 4. 27 additional demo profiles
-  const createdCandidates: string[] = [];
-  for (let i = 0; i < 27; i++) {
+  // 4. 27 additional demo profiles (batched for fast serverless reset)
+  const demoSpecs = Array.from({ length: 27 }, (_, i) => {
     const isWoman = i < 13;
     const name = isWoman
       ? FIRST_NAMES_WOMEN[i % FIRST_NAMES_WOMEN.length]
       : FIRST_NAMES_MEN[i % FIRST_NAMES_MEN.length];
-
-    const uid = await upsertDemoUser(`demo.${i + 1}@demo.invalid`, "member", {
+    return {
+      emailLower: `demo.${i + 1}@demo.invalid`,
       firstName: `${name} (Demo)`,
       age: 24 + (i % 6),
       gender: isWoman ? "woman" : "man",
@@ -208,8 +207,95 @@ export async function runSeed() {
       emailDomain: `company${i % 6}.in`,
       interests: INTEREST_SETS[i % INTEREST_SETS.length],
       avatarSeed: `demo-profile-${i + 1}`,
-    });
-    createdCandidates.push(uid);
+    };
+  });
+
+  await db
+    .insert(users)
+    .values(
+      demoSpecs.map((s) => ({
+        emailLower: s.emailLower,
+        passwordHash,
+        role: "member" as const,
+        isDemo: true,
+        isActive: true,
+      }))
+    )
+    .onConflictDoNothing();
+
+  const demoUserRows = await db
+    .select({ id: users.id, emailLower: users.emailLower })
+    .from(users)
+    .where(
+      inArray(
+        users.emailLower,
+        demoSpecs.map((s) => s.emailLower)
+      )
+    );
+  const idByEmail = new Map(demoUserRows.map((u) => [u.emailLower, u.id]));
+  const createdCandidates = demoSpecs
+    .map((s) => idByEmail.get(s.emailLower))
+    .filter((id): id is string => Boolean(id));
+
+  if (createdCandidates.length > 0) {
+    await db
+      .insert(consents)
+      .values(
+        createdCandidates.flatMap((userId) => [
+          { userId, version: "1.0", purpose: "terms_and_privacy", granted: true },
+          { userId, version: "1.0", purpose: "profile_matching", granted: true },
+        ])
+      )
+      .onConflictDoNothing();
+
+    await db
+      .insert(profiles)
+      .values(
+        demoSpecs.flatMap((s) => {
+          const userId = idByEmail.get(s.emailLower);
+          if (!userId) return [];
+          return [
+            {
+              userId,
+              firstName: s.firstName,
+              age: s.age,
+              gender: s.gender,
+              interestedIn: s.interestedIn,
+              minAgePref: 22,
+              maxAgePref: 34,
+              city: s.city,
+              roleTitle: s.roleTitle,
+              intent: s.intent,
+              timeline: "6-12 months",
+              movedForWork: true,
+              batchYear: 2022,
+              prompts: [
+                {
+                  prompt: "A Sunday well spent looks like",
+                  answer: "Slow filter coffee, a long walk in Cubbon Park, and cooking dinner.",
+                },
+                {
+                  prompt: "What I value most in a first conversation",
+                  answer: "Curiosity, honesty about intent, and no pressure to perform.",
+                },
+                {
+                  prompt: "One thing moving cities taught me",
+                  answer: "Good company matters far more than a fancy apartment.",
+                },
+              ],
+              interests: s.interests,
+              valuesVector: s.valuesVector,
+              avatarSeed: s.avatarSeed,
+              emailDomain: s.emailDomain,
+              isPaused: false,
+              letMeMessageFirst: false,
+              onboardedAt: new Date(),
+              lastActiveAt: new Date(),
+            },
+          ];
+        })
+      )
+      .onConflictDoNothing();
   }
 
   // 5. Pre-seed Evaluator B's interest in Evaluator A so Evaluator A gets an instant mutual!
