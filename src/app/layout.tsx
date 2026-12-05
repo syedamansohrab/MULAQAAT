@@ -2,8 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 
+function getMetadataBase(): URL {
+  const raw = process.env.APP_URL?.trim();
+  if (raw) {
+    try {
+      return new URL(raw.startsWith("http") ? raw : `https://${raw}`);
+    } catch {
+      // Fallback below
+    }
+  }
+  return new URL("https://mulaqaat-dun.vercel.app");
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || "https://mulaqaat-dun.vercel.app"),
+  metadataBase: getMetadataBase(),
   title: "Mulaqaat — Fewer matches. Real coffee dates.",
   description:
     "Three thoughtful introductions a day. Real coffee dates, no endless swiping. Built for young Indian professionals.",
