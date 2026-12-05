@@ -34,59 +34,65 @@ export default function LandingPage() {
   ];
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:py-14 space-y-14">
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <span className="font-serif text-3xl text-ink">Mulaqaat</span>
-          <Badge tone="accent">Trust-first dating</Badge>
+    <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10 space-y-10">
+      <header className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="font-serif text-2xl sm:text-3xl text-ink whitespace-nowrap">
+            Mulaqaat
+          </span>
+          <span className="hidden sm:inline-flex">
+            <Badge tone="accent">Trust-first dating</Badge>
+          </span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <Link
             href="/login"
-            className="rounded-full px-4 py-2.5 min-h-[44px] text-sm sm:text-base font-medium text-ink-muted hover:text-ink"
+            className="whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 min-h-[42px] inline-flex items-center text-sm sm:text-base font-medium text-ink-muted hover:text-ink"
           >
             Log in
           </Link>
           <Link
             href="/demo"
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E65372] to-[#F27B73] px-5 py-2.5 min-h-[44px] text-sm sm:text-base font-medium text-white shadow-sm hover:brightness-105 transition"
+            className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E65372] to-[#F27B73] px-4 sm:px-5 py-2 min-h-[42px] text-sm sm:text-base font-medium text-white shadow-sm hover:brightness-105 transition"
           >
-            30-Second Demo <ArrowRight className="w-4 h-4" />
+            <span className="sm:hidden">Demo</span>
+            <span className="hidden sm:inline">30-Second Demo</span>
+            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </header>
 
       {/* Spacious Centered Hero */}
-      <section className="text-center space-y-6 max-w-2xl mx-auto relative">
+      <section className="text-center space-y-4 sm:space-y-5 max-w-3xl mx-auto relative pt-2">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 h-48 w-96 rounded-full bg-rose-300/25 blur-3xl -z-10"
         />
         <Badge tone="accent">Fewer matches. Real coffee dates.</Badge>
-        <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[1.1] text-ink">
+        <h1 className="font-serif text-3xl sm:text-5xl leading-[1.12] text-ink">
           Three thoughtful introductions a day. Real coffee dates, no endless swiping.
         </h1>
-        <p className="text-base sm:text-lg text-ink-muted leading-relaxed">
+        <p className="text-base sm:text-lg text-ink-muted leading-relaxed max-w-2xl mx-auto">
           Built for young Indian professionals who want meaningful conversations that actually turn into safe first meetings.
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
           <Link
             href="/demo"
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#E65372] to-[#F27B73] px-7 py-3.5 min-h-[50px] text-base font-medium text-white shadow-[0_10px_25px_-6px_rgba(230,83,114,0.5)] hover:brightness-105 hover:-translate-y-0.5 transition-all"
+            className="whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#E65372] to-[#F27B73] px-7 py-3 min-h-[48px] text-base font-medium text-white shadow-[0_10px_25px_-6px_rgba(230,83,114,0.5)] hover:brightness-105 hover:-translate-y-0.5 transition-all"
           >
             Try the 30-Second Demo <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             href="/signup"
-            className="inline-flex items-center justify-center rounded-full border border-border bg-surface px-6 py-3.5 min-h-[50px] text-base font-medium text-ink hover:bg-surface-muted transition"
+            className="whitespace-nowrap inline-flex items-center justify-center rounded-full border border-border bg-surface px-6 py-3 min-h-[48px] text-base font-medium text-ink hover:bg-surface-muted transition"
           >
             Create an Account
           </Link>
         </div>
 
         {/* Cute Mini Visual Preview Card */}
-        <div className="pt-6">
+        <div className="pt-3">
           <Card className="max-w-md mx-auto text-left space-y-3 bg-surface/95">
             <div className="flex items-center justify-between">
               <div className="flex items-center -space-x-3">

@@ -1,35 +1,91 @@
-# Mulaqaat — Fewer matches. Real meetings.
+# Mulaqaat — Fewer Matches. Real Coffee Dates.
 
-A trust-first dating web app (PWA) for young Indian professionals. Built for the eLitmus "Reinvent the Dating App" assignment.
+> **Live App:** https://mulaqaat-dun.vercel.app  
+> **30-Second Evaluator Demo:** https://mulaqaat-dun.vercel.app/demo *(No sign-up required)*
 
-## Core Differentiators
-1. **Today's Three** (`src/domain/matching.ts`): At most 3 explained introductions per day (7 PM IST drop), each with "why you two" reasons, MMR diversity re-ranking, and a stretch pick.
-2. **Enforced Intent & Timeline**: Incompatible intents are never paired.
-3. **Anti-Ghosting Conversation Lifecycle** (`src/domain/lifecycle.ts`): Pure state machine (`OPEN` → `ACTIVE` → `NUDGED` at 48h → `RESTING` at 72h, freeing the active slot → `CLOSED_KIND` / `CLOSED_EXPIRED`).
-4. **Symmetric Privacy Shields**: Hide your profile from your company or college domain; neither party sees the other.
-5. **Plan a First Meet & Safety** (`src/domain/scam-rules.ts`): Early-message link/phone/UPI blocking, scam-pattern guard, public-venue meet planner, expiring Trusted-Contact safety card (`/s/[token]`), and private post-meet check-in.
+<!-- Replace with a 60-second Loom link or embedded MP4 GIF -->
+**[▶ Watch the 60-Second Walkthrough Video](YOUR_LOOM_LINK_HERE)**
+
+Mulaqaat is a trust-first dating platform built for young Indian professionals. Instead of endless swiping and ghosting, it limits users to **three explained introductions a day** (7:00 PM IST), caps active conversations, enforces symmetric workplace privacy, and guides matches toward safe, public first meetings.
+
+---
+
+## Try It in 60 Seconds
+
+1. Open **[mulaqaat-dun.vercel.app/demo](https://mulaqaat-dun.vercel.app/demo)** and click **Continue as Ananya**. *(Use **Reset Demo Data** anytime to start fresh.)*
+2. **Instant Mutual Match:** Read *"Why we picked Rohit for you"* on `/today` and tap **I'm Interested** to trigger the mutual match modal.
+3. **Safety Guard:** Open the chat and try sending a phone number (`9876543210`) or UPI ID to trigger the early-message guard.
+4. **Anti-Ghosting Time-Travel:** Tap the **Sliders** icon in the chat header and jump `+49h` (`NUDGED`) → `+73h` (`RESTING`, freeing the slot) → **Revive once**.
+5. **Coffee Date & Safety Link:** Tap **Plan a Coffee Date**, pick a Bengaluru Partner Café, accept a slot, and open the expiring **Trusted-Contact Safety Link** (`/s/[token]`).
+6. **Admin Funnel:** Return to `/demo` → **Open Safety & Funnel View** to inspect the 8-stage north-star funnel and audit-logged moderation queue (`/admin`).
+
+*(A floating 4-step **Demo Checklist** tracks your progress automatically inside the app.)*
+
+---
+
+## System Architecture & Key Engineering Decisions
+
+### 1. Anti-Ghosting Conversation State Machine (`src/domain/lifecycle.ts`)
+To prevent stalled chats and ghosting, free accounts are capped at **3 active conversation slots** (`6` on Mulaqaat Plus). Inactive chats transition deterministically:
+
+```text
+ACTIVE ──(48h idle)──▶ NUDGED ──(72h idle)──▶ RESTING (slot freed)
+  │                                              │
+  ├──(Accept coffee date)──▶ MEET_PLANNED        └──(1-tap Revive once)──▶ ACTIVE
+  │                              │
+  │                     (Post-meet check-in)
+  │                              ▼
+  │                             MET
+  │
+  └──(Kind Goodbye / Block)──▶ CLOSED_KIND / CLOSED_BLOCKED (slot freed)
+```
+
+### 2. Symmetric Privacy Shields (`src/domain/matching.ts`)
+During onboarding (and in `/settings`), users can hide specific company or college email domains (e.g., `infosys.com`, `iitb.ac.in`). Filtering is enforced symmetrically at the query layer: if User A hides User B's domain or User B hides User A's domain, neither ever appears in the other's daily introductions.
+
+### 3. Progressive Contact-Sharing Guard & Safety Links (`src/domain/scam-rules.ts`)
+- **Early-Message Guard:** Phone numbers, URLs, and UPI IDs are blocked for the first 5 messages—and automatically unlock once 5 messages are exchanged or both users agree to a public coffee date (`MEET_PLANNED`).
+- **Trusted-Contact Safety Link (`/s/[token]`):** Generates a public, no-login safety card meant for a friend or parent. Exposes only first names, avatar, public café, and meet time (zero chat history), auto-expires 2 hours after the scheduled meet, and includes a 1-tap `112` emergency call button.
+
+### 4. Append-Only Analytics Funnel & Role-Guarded Moderation
+- Core lifecycle transitions (`signup` → `onboarded` → `intro_viewed` → `interest_sent` → `mutual` → `first_reply` → `meet_planned` → `meet_reported`) write to an append-only `events` table powering the `/admin` conversion funnel and **Meet-through rate %**.
+- `/admin` is protected via role middleware (`withRole("moderator")`), and every moderation resolution is recorded in `audit_logs`.
+
+### 5. DPDP-Aligned Privacy Controls
+Includes an 18+ age gate (rejects underage DOBs without storing PII), granular consent checkboxes, one-click JSON data export, global session revocation (`Log Out Everywhere`), and a 48-hour cancelable account deletion cooldown.
+
+---
 
 ## Tech Stack
-- **Framework**: Next.js 15 (App Router) + TypeScript (strict)
-- **UI**: Tailwind CSS, custom accessible primitives (`src/components/ui/primitives.tsx`), `lucide-react`
-- **Database**: PostgreSQL (Neon pooled) + Drizzle ORM + `drizzle-kit` migrations
-- **Validation & Auth**: Zod, custom revocable server-side sessions (SHA-256 hashed tokens in DB, HttpOnly cookies), `bcryptjs`
-- **Testing**: Vitest + `@electric-sql/pglite` (real Postgres SQL in integration tests)
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 15 (App Router), React, TypeScript (strict) |
+| Styling | Tailwind CSS (Warm Ivory-Blush & Editorial Serif Design System) |
+| Database & ORM | PostgreSQL (Neon Serverless, pooled), Drizzle ORM |
+| Testing | Vitest (Unit + PGlite Postgres Integration + Route Authz Audit) |
+| Deployment & Monitoring | Vercel, GitHub Actions CI, UptimeRobot (5-min `/api/health` keep-alive) |
+
+---
 
 ## Local Setup
-1. Copy `.env.example` to `.env` and set `DATABASE_URL` (Neon or local Postgres) and `SESSION_SECRET`.
-2. Install dependencies: `npm install`
-3. Run migrations: `npm run db:migrate`
-4. Seed demo profiles & evaluator accounts: `npm run db:seed`
-5. Start dev server: `npm run dev`
-6. Run full verification: `npm run verify`
 
-## Evaluator Demo Accounts (`/demo`, requires `DEMO_MODE=true`)
-- **Evaluator A**: `eval.a@demo.invalid` (pre-seeded Today's Three + instant mutual + active chat)
-- **Evaluator B**: `eval.b@demo.invalid` (counterpart for two-sided testing)
-- **Moderator**: `mod@demo.invalid` (moderation queue + north-star funnel dashboard)
+```bash
+# 1. Install dependencies
+npm install
 
-## Scope & Known Limitations
-- **Illustrated Avatars** (`src/domain/avatars.ts`) replace photo uploads (FR-B6) in this prototype to eliminate EXIF/storage/moderation attack surface while keeping demo data free of real faces.
-- **Mulaqaat Plus** (`₹149 / 30 days`, tax-inclusive, no auto-renew) uses a test-mode / demo checkout flow; Razorpay webhook HMAC verification is implemented in `/api/billing/webhook`.
-- **AI & Third-Party Disclosure**: Scaffolded and implemented with AI pair-programming; architecture, schema constraints, matching rules, lifecycle state machine, and trade-offs are documented in `docs/DECISIONS.md`.
+# 2. Configure environment variables (.env)
+# DATABASE_URL, SESSION_SECRET, CRON_SECRET, APP_URL, DEMO_MODE=true
+
+# 3. Push migrations & seed demo data
+npm run db:migrate
+npm run db:seed
+
+# 4. Run full verification & development server
+npm run verify
+npm run dev
+```
+
+## AI & Third-Party Disclosure
+- Scaffolded and implemented with AI pair-programming; architecture, schema constraints, matching rules, lifecycle state machine, and trade-offs are documented in `docs/DECISIONS.md`.
+- Illustrated SVG avatars (`src/domain/avatars.ts`) replace photo uploads in this prototype to eliminate EXIF/storage attack surface while keeping demo data free of real faces.

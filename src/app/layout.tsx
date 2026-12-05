@@ -3,9 +3,23 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_URL || "https://mulaqaat-dun.vercel.app"),
   title: "Mulaqaat — Fewer matches. Real coffee dates.",
   description:
     "Three thoughtful introductions a day. Real coffee dates, no endless swiping. Built for young Indian professionals.",
+  openGraph: {
+    title: "Mulaqaat — Fewer matches. Real coffee dates.",
+    description:
+      "Trust-first dating for young Indian professionals: 3 daily introductions, anti-ghosting care, workplace privacy shields, and safer first coffee dates.",
+    type: "website",
+    siteName: "Mulaqaat",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mulaqaat — Fewer matches. Real coffee dates.",
+    description:
+      "Three thoughtful introductions a day. Real coffee dates, no endless swiping.",
+  },
 };
 
 export default function RootLayout({
