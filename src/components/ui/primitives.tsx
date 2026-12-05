@@ -18,13 +18,16 @@ export function Avatar({
   src,
   alt,
   size = 48,
+  rounded = "2xl",
   className = "",
 }: {
   src: string;
   alt: string;
   size?: number;
+  rounded?: "2xl" | "full";
   className?: string;
 }) {
+  const radius = rounded === "full" ? "rounded-full ring-2 ring-rose-300/25" : "rounded-2xl";
   return (
     <Image
       src={src}
@@ -32,7 +35,7 @@ export function Avatar({
       width={size}
       height={size}
       unoptimized
-      className={`rounded-2xl border border-border object-cover shrink-0 ${className}`}
+      className={`${radius} border border-border object-cover shrink-0 ${className}`}
     />
   );
 }
@@ -46,9 +49,10 @@ export function Button({
   variant?: "primary" | "secondary" | "ghost" | "danger";
 }) {
   const base =
-    "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 min-h-[44px] text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99]";
+    "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 min-h-[44px] text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98]";
   const variants = {
-    primary: "bg-accent text-accent-fg hover:opacity-90 shadow-sm",
+    primary:
+      "bg-gradient-to-r from-[#D96B52] to-[#C87D4B] text-white shadow-md shadow-rose-950/20 hover:brightness-105 hover:-translate-y-0.5",
     secondary: "bg-surface-muted text-ink border border-border hover:bg-border/40",
     ghost: "text-ink-muted hover:text-ink hover:bg-surface-muted",
     danger: "bg-danger text-white hover:opacity-90",
@@ -69,7 +73,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-border bg-surface p-5 shadow-sm ${className}`}
+      className={`rounded-3xl border border-border bg-surface p-5 sm:p-6 shadow-sm ${className}`}
     >
       {children}
     </div>
@@ -119,7 +123,7 @@ export function Modal({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl border border-border bg-surface p-5 shadow-xl space-y-4 max-h-[85vh] overflow-y-auto"
+        className="animate-pop-in w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-border bg-surface p-5 sm:p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">

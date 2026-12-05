@@ -15,7 +15,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-canvas text-ink">
+      <body className="min-h-screen flex flex-col bg-canvas text-ink relative overflow-x-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(224,122,95,0.14),transparent_68%)]"
+        />
         <div className="flex-1">{children}</div>
         <footer className="border-t border-border bg-surface/60 py-6 px-4 text-xs text-ink-muted">
           <div className="mx-auto max-w-4xl flex flex-wrap items-center justify-between gap-3">

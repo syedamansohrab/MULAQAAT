@@ -59,6 +59,7 @@ export default function ChatDetailPage({
   const [draft, setDraft] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [warningPrompt, setWarningPrompt] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showEvalTools, setShowEvalTools] = useState(false);
   const [showExit, setShowExit] = useState(false);
@@ -167,6 +168,8 @@ export default function ChatDetailPage({
       body: JSON.stringify({ action: "propose", venueName, venueArea, slot1: s1, slot2: s2 }),
     });
     setShowMeet(false);
+    setToast(`Meet proposal sent for ${venueName}!`);
+    setTimeout(() => setToast(null), 4000);
     await fetchChat();
   }
 
@@ -377,6 +380,12 @@ export default function ChatDetailPage({
             </div>
           )}
         </Card>
+
+        {toast && (
+          <div className="animate-pop-in rounded-2xl border border-success/40 bg-emerald-500/10 px-4 py-3 text-sm text-success font-medium">
+            {toast}
+          </div>
+        )}
 
         {error && (
           <div className="rounded-xl bg-danger/10 p-3 text-sm text-danger">{error}</div>

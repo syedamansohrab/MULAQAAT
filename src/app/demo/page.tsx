@@ -3,15 +3,44 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Shield, Sparkles, UserCheck } from "lucide-react";
-import { Badge, Button, Card } from "@/components/ui/primitives";
+import { ArrowLeft, Shield } from "lucide-react";
+import { generateAvatarDataUri } from "@/domain/avatars";
+import { Avatar, Badge, Button, Card } from "@/components/ui/primitives";
+
+const WALKTHROUGH_STEPS = [
+  {
+    num: "01",
+    title: "Today's Three",
+    desc: "Enter as Ananya, read 'Why you two', and tap Interested on Rohit for an instant mutual.",
+  },
+  {
+    num: "02",
+    title: "Scam-Pattern Guard",
+    desc: "Chat with a Demo Persona, or try sending a phone number in the first 5 messages.",
+  },
+  {
+    num: "03",
+    title: "Anti-Ghosting Clock",
+    desc: "Open the Sliders drawer in chat to fast-forward +49h (Nudge) and +73h (Rest).",
+  },
+  {
+    num: "04",
+    title: "Plan a First Meet",
+    desc: "Propose 2 café slots and open the expiring Trusted-Contact safety link.",
+  },
+];
 
 export default function DemoGuidePage() {
   const router = useRouter();
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function loginAs(account: "eval.a@demo.invalid" | "eval.b@demo.invalid" | "mod@demo.invalid") {
+  const ananyaAvatar = generateAvatarDataUri("eval-a-ananya", 0);
+  const rohitAvatar = generateAvatarDataUri("eval-b-rohit", 1);
+
+  async function loginAs(
+    account: "eval.a@demo.invalid" | "eval.b@demo.invalid" | "mod@demo.invalid"
+  ) {
     setLoading(account);
     setError(null);
     try {
@@ -34,59 +63,72 @@ export default function DemoGuidePage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10 space-y-8">
+    <main className="mx-auto max-w-3xl px-4 py-10 space-y-8 relative">
       <div className="flex items-center justify-between">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"
+        >
           <ArrowLeft className="w-4 h-4" /> Back to home
         </Link>
-        <Badge tone="accent">Evaluator Guide (3 min)</Badge>
+        <Badge tone="accent">Evaluator Guide · 3 min</Badge>
       </div>
 
-      <section className="space-y-3">
-        <h1 className="font-serif text-3xl sm:text-4xl text-ink">
+      <section className="space-y-3 max-w-xl">
+        <h1 className="font-serif text-4xl sm:text-5xl text-ink leading-tight">
           Try Mulaqaat in 30 seconds
         </h1>
-        <p className="text-sm sm:text-base text-ink-muted">
-          All demo profiles use illustrated avatars and are clearly labelled <strong>(Demo)</strong>.
-          Demo personas reply automatically in chat so a single evaluator can walk through the entire journey alone.
+        <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
+          All demo profiles are clearly labelled <strong>(Demo)</strong>. Demo personas reply
+          automatically in chat so a single evaluator can experience the full journey alone.
         </p>
       </section>
 
       {error && (
-        <div className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+        <div className="rounded-2xl border border-danger/30 bg-danger/10 p-3.5 text-sm text-danger">
           {error}
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="flex flex-col justify-between space-y-4">
-          <div className="space-y-2">
-            <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-accent">
-              <Sparkles className="w-4 h-4" />
+      {/* Two Visual Hero Dating Personas */}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Card className="flex flex-col justify-between space-y-5 border-rose-200/20 relative overflow-hidden">
+          <div className="flex items-start gap-4">
+            <Avatar src={ananyaAvatar} alt="Ananya" size={64} rounded="full" />
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <h2 className="font-serif text-2xl text-ink">Ananya, 26</h2>
+                <Badge tone="accent">Recommended</Badge>
+              </div>
+              <p className="text-xs font-medium text-accent">
+                Bengaluru · Filter coffee &amp; Cubbon Park walks
+              </p>
+              <p className="text-xs text-ink-muted leading-relaxed pt-1">
+                Pre-seeded Today&apos;s Three with an instant mutual match and an active chat.
+              </p>
             </div>
-            <h2 className="font-semibold text-ink">Evaluator A (Ananya)</h2>
-            <p className="text-xs text-ink-muted">
-              Pre-seeded Today&apos;s Three with an instant mutual match + active chat.
-            </p>
           </div>
           <Button
             onClick={() => loginAs("eval.a@demo.invalid")}
             disabled={loading !== null}
             className="w-full"
           >
-            {loading === "eval.a@demo.invalid" ? "Signing in..." : "Enter as Evaluator A"}
+            {loading === "eval.a@demo.invalid" ? "Signing in..." : "Enter as Ananya (Evaluator A)"}
           </Button>
         </Card>
 
-        <Card className="flex flex-col justify-between space-y-4">
-          <div className="space-y-2">
-            <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-surface-muted text-ink">
-              <UserCheck className="w-4 h-4" />
+        <Card className="flex flex-col justify-between space-y-5">
+          <div className="flex items-start gap-4">
+            <Avatar src={rohitAvatar} alt="Rohit" size={64} rounded="full" />
+            <div className="space-y-1">
+              <h2 className="font-serif text-2xl text-ink">Rohit, 28</h2>
+              <p className="text-xs font-medium text-ink-muted">
+                Bengaluru · Indie playlists &amp; weekend runs
+              </p>
+              <p className="text-xs text-ink-muted leading-relaxed pt-1">
+                Counterpart account for testing two-sided behaviour in a second window.
+              </p>
             </div>
-            <h2 className="font-semibold text-ink">Evaluator B (Rohit)</h2>
-            <p className="text-xs text-ink-muted">
-              Counterpart account for testing two-sided behaviour in a second window.
-            </p>
           </div>
           <Button
             variant="secondary"
@@ -94,60 +136,53 @@ export default function DemoGuidePage() {
             disabled={loading !== null}
             className="w-full"
           >
-            {loading === "eval.b@demo.invalid" ? "Signing in..." : "Enter as Evaluator B"}
-          </Button>
-        </Card>
-
-        <Card className="flex flex-col justify-between space-y-4">
-          <div className="space-y-2">
-            <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-success">
-              <Shield className="w-4 h-4" />
-            </div>
-            <h2 className="font-semibold text-ink">Moderator</h2>
-            <p className="text-xs text-ink-muted">
-              Role-guarded moderation queue, audit log, and north-star funnel metrics.
-            </p>
-          </div>
-          <Button
-            variant="secondary"
-            onClick={() => loginAs("mod@demo.invalid")}
-            disabled={loading !== null}
-            className="w-full"
-          >
-            {loading === "mod@demo.invalid" ? "Signing in..." : "Enter as Moderator"}
+            {loading === "eval.b@demo.invalid" ? "Signing in..." : "Enter as Rohit (Evaluator B)"}
           </Button>
         </Card>
       </div>
 
-      <Card className="space-y-3">
-        <h2 className="font-semibold text-ink">What to try in 3 minutes</h2>
-        <ul className="space-y-2 text-sm text-ink-muted">
-          <li className="flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
-            <span>
-              <strong>Today&apos;s Three:</strong> Sign in as Evaluator A, read the &quot;Why you two&quot; reasons, and tap <em>Interested</em> on Rohit to trigger an instant mutual conversation.
-            </span>
-          </li>
-          <li className="flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
-            <span>
-              <strong>Scam-pattern guard &amp; Demo Persona:</strong> Send a normal message to get a labelled Demo Persona reply, or try sending a phone number / UPI ID in the first 5 messages to see the safety guard.
-            </span>
-          </li>
-          <li className="flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
-            <span>
-              <strong>Anti-ghosting Time Travel:</strong> Inside a chat, use the Demo Time-Travel bar (+48h / +72h) to see the gentle nudge, resting state (slot freed), and 1-tap revive.
-            </span>
-          </li>
-          <li className="flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
-            <span>
-              <strong>Plan a First Meet:</strong> Propose 2 time slots at a public café and open the expiring Trusted-Contact share link.
-            </span>
-          </li>
-        </ul>
-      </Card>
+      {/* Demoted Secondary Moderator Utility Bar */}
+      <div className="rounded-2xl border border-border bg-surface/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-success">
+            <Shield className="w-4 h-4" />
+          </div>
+          <div>
+            <p className="text-sm font-medium text-ink">Moderator &amp; Funnel Console</p>
+            <p className="text-xs text-ink-muted">
+              Inspect trust &amp; safety queue, audit log, and north-star metrics.
+            </p>
+          </div>
+        </div>
+        <Button
+          variant="ghost"
+          onClick={() => loginAs("mod@demo.invalid")}
+          disabled={loading !== null}
+        >
+          {loading === "mod@demo.invalid" ? "Signing in..." : "Open Moderator View →"}
+        </Button>
+      </div>
+
+      {/* Compact 2x2 Walkthrough Grid */}
+      <section className="space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+          Quick 3-Minute Walkthrough
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {WALKTHROUGH_STEPS.map((s) => (
+            <div
+              key={s.num}
+              className="rounded-2xl border border-border bg-surface/70 p-4 space-y-1"
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-mono text-accent">{s.num}</span>
+                <h3 className="text-sm font-semibold text-ink">{s.title}</h3>
+              </div>
+              <p className="text-xs text-ink-muted leading-relaxed">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

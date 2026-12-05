@@ -177,6 +177,7 @@ export default function TodayPage() {
                 src={currentIntro.candidate.avatarDataUri}
                 alt={currentIntro.candidate.firstName}
                 size={76}
+                rounded="full"
               />
               <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
