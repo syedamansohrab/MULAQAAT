@@ -7,6 +7,7 @@ import {
   Bookmark,
   Briefcase,
   CheckCircle2,
+  Coffee,
   Heart,
   MapPin,
   Sparkles,
@@ -15,6 +16,8 @@ import {
   MessageSquarePlus,
 } from "lucide-react";
 import { COPY } from "@/copy/en";
+import { generateAvatarDataUri } from "@/domain/avatars";
+import { DemoChecklist, markDemoStepDone } from "@/components/DemoChecklist";
 import { AppHeader, Avatar, Badge, Button, Card, Modal } from "@/components/ui/primitives";
 
 interface IntroItem {
@@ -40,6 +43,9 @@ interface IntroItem {
 export default function TodayPage() {
   const router = useRouter();
   const [intros, setIntros] = useState<IntroItem[]>([]);
+  const [myAvatarUri, setMyAvatarUri] = useState<string>(() =>
+    generateAvatarDataUri("eval-a-ananya", 0)
+  );
   const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [noteModalOpen, setNoteModalOpen] = useState(false);
@@ -48,6 +54,7 @@ export default function TodayPage() {
   const [submitting, setSubmitting] = useState(false);
   const [mutualConvId, setMutualConvId] = useState<string | null>(null);
   const [mutualName, setMutualName] = useState<string>("");
+  const [mutualAvatar, setMutualAvatar] = useState<string>("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<string>("");
 
@@ -72,6 +79,15 @@ export default function TodayPage() {
 
   useEffect(() => {
     loadToday(false);
+    fetch("/api/me/profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.profile?.avatarSeed) {
+          setMyAvatarUri(generateAvatarDataUri(d.profile.avatarSeed));
+        }
+      })
+      .catch(() => {});
+
     const poll = setInterval(() => {
       if (document.visibilityState === "visible") loadToday(true);
     }, 3000);
@@ -108,7 +124,8 @@ export default function TodayPage() {
     introId: string,
     action: "interested" | "pass" | "save",
     noteText?: string,
-    candidateFirstName?: string
+    candidateFirstName?: string,
+    candidateAvatar?: string
   ) {
     setFeedback(null);
     setSubmitting(true);
@@ -130,7 +147,9 @@ export default function TodayPage() {
       setNoteDraft("");
       setActiveIndex(0);
       if (data.mutual && data.conversationId) {
+        markDemoStepDone("matched");
         setMutualName(candidateFirstName ?? "your match");
+        setMutualAvatar(candidateAvatar ?? "");
         setMutualConvId(data.conversationId);
       }
     } finally {
@@ -142,15 +161,19 @@ export default function TodayPage() {
     <>
       <AppHeader />
       <main className="mx-auto max-w-2xl px-4 py-6 pb-24 sm:pb-10 space-y-5">
+        <DemoChecklist />
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="font-serif text-3xl text-ink">{COPY.today.title}</h1>
-            <p className="text-xs text-ink-muted">{COPY.today.notForMePrivate}</p>
+            <p className="text-sm text-ink-muted">
+              Capped at 3 active chats so nobody gets ghosted · {COPY.today.notForMePrivate}
+            </p>
           </div>
-          <Badge tone="neutral">Drop: 7:00 PM IST</Badge>
+          <Badge tone="neutral">7:00 PM IST drop</Badge>
         </div>
 
-        {/* 1-of-3 Stepper Pills */}
+        {/* Match 1 of 3 Stepper */}
         {visibleIntros.length > 0 && (
           <div className="flex items-center gap-2" role="tablist" aria-label="Daily introductions">
             {visibleIntros.map((item, idx) => (
@@ -159,13 +182,13 @@ export default function TodayPage() {
                 role="tab"
                 aria-selected={idx === activeIndex}
                 onClick={() => setActiveIndex(idx)}
-                className={`flex-1 rounded-xl py-2 px-3 min-h-[40px] text-xs font-medium border transition ${
+                className={`flex-1 rounded-full py-2.5 px-3 min-h-[42px] text-xs sm:text-sm font-medium border transition ${
                   idx === activeIndex
-                    ? "bg-accent text-accent-fg border-accent shadow-sm"
+                    ? "bg-gradient-to-r from-[#E65372] to-[#F27B73] text-white border-transparent shadow-sm"
                     : "bg-surface text-ink-muted border-border hover:bg-surface-muted"
                 }`}
               >
-                {idx + 1} of {visibleIntros.length}
+                Match {idx + 1} of {visibleIntros.length}
                 {item.status === "saved" ? " · Saved" : ""}
               </button>
             ))}
@@ -173,7 +196,7 @@ export default function TodayPage() {
         )}
 
         {feedback && (
-          <div className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-danger">
             {feedback}
           </div>
         )}
@@ -185,19 +208,21 @@ export default function TodayPage() {
         ) : !currentIntro || !currentIntro.candidate ? (
           <Card className="text-center py-12 space-y-4">
             <Sparkles className="w-8 h-8 text-accent mx-auto" />
-            <h2 className="font-serif text-2xl text-ink">{COPY.today.emptyTitle}</h2>
+            <h2 className="font-serif text-2xl sm:text-3xl text-ink">
+              You&apos;re all caught up for today
+            </h2>
+            <p className="text-base text-ink-muted max-w-md mx-auto">
+              Your next 3 introductions arrive at 7:00 PM IST. Focus on the conversations you already have.
+            </p>
             {countdown && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-soft px-4 py-1.5 text-sm font-mono text-accent">
+              <div className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-soft px-5 py-2 text-sm font-mono font-semibold text-accent">
                 Next drop in {countdown}
               </div>
             )}
-            <p className="text-sm text-ink-muted max-w-md mx-auto">
-              {COPY.today.emptySubtitle}
-            </p>
             <div className="pt-2">
               <Link
                 href="/chats"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-5 py-2.5 min-h-[44px] text-sm font-medium text-accent-fg"
+                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#E65372] to-[#F27B73] px-6 py-3 min-h-[46px] text-base font-medium text-white shadow-sm"
               >
                 Go to active chats <ArrowRight className="w-4 h-4" />
               </Link>
@@ -210,25 +235,25 @@ export default function TodayPage() {
               <Avatar
                 src={currentIntro.candidate.avatarDataUri}
                 alt={currentIntro.candidate.firstName}
-                size={76}
+                size={88}
                 rounded="full"
               />
               <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-serif text-2xl text-ink">
+                  <h2 className="font-serif text-2xl sm:text-3xl text-ink">
                     {currentIntro.candidate.firstName}, {currentIntro.candidate.age}
                   </h2>
                   {currentIntro.isStretch && <Badge tone="accent">Stretch pick</Badge>}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
                   <span className="inline-flex items-center gap-1">
-                    <Briefcase className="w-3.5 h-3.5" /> {currentIntro.candidate.roleTitle}
+                    <Briefcase className="w-4 h-4" /> {currentIntro.candidate.roleTitle}
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5" /> {currentIntro.candidate.city}
+                    <MapPin className="w-4 h-4" /> {currentIntro.candidate.city}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                <div className="flex flex-wrap gap-1.5 pt-1">
                   <Badge tone="success">
                     {currentIntro.candidate.intent.replaceAll("_", " ")}
                   </Badge>
@@ -237,22 +262,22 @@ export default function TodayPage() {
               </div>
             </div>
 
-            {/* Why You Two */}
-            <div className="rounded-2xl bg-surface-muted/70 p-4 space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                Why you two
+            {/* Cozy Pastel-Blush Callout */}
+            <div className="rounded-2xl bg-accent-soft/75 border border-rose-200/70 p-4 space-y-2.5">
+              <p className="text-sm font-semibold text-accent flex items-center gap-1.5">
+                <Coffee className="w-4 h-4" /> Why we picked {currentIntro.candidate.firstName} for you
               </p>
-              <ul className="space-y-1.5 text-sm text-ink">
+              <ul className="space-y-1.5 text-sm sm:text-base text-ink">
                 {currentIntro.reasons.map((r) => (
                   <li key={r} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-1" />
                     <span>{r}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Prompts (tap any prompt to reply with a note) */}
+            {/* Prompts */}
             <div className="space-y-3">
               {currentIntro.candidate.prompts.map((p) => (
                 <button
@@ -262,26 +287,26 @@ export default function TodayPage() {
                     setSelectedPrompt(p.prompt);
                     setNoteModalOpen(true);
                   }}
-                  className="w-full text-left rounded-2xl border border-border bg-canvas/60 p-4 hover:border-accent/50 transition group"
+                  className="w-full text-left rounded-2xl border border-border bg-canvas/70 p-4 hover:border-accent/50 transition group"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium text-ink-muted">{p.prompt}</p>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-accent opacity-80 group-hover:opacity-100">
+                    <p className="text-sm font-medium text-ink-muted">{p.prompt}</p>
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-accent">
                       <MessageSquarePlus className="w-3.5 h-3.5" /> Reply
                     </span>
                   </div>
-                  <p className="text-sm text-ink mt-1 leading-relaxed">{p.answer}</p>
+                  <p className="text-base text-ink mt-1 leading-relaxed">{p.answer}</p>
                 </button>
               ))}
             </div>
 
             {/* Interests */}
             {currentIntro.candidate.interests.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {currentIntro.candidate.interests.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full border border-border bg-surface-muted/50 px-3 py-1 text-xs text-ink-muted"
+                    className="rounded-full border border-border bg-surface-muted px-3.5 py-1 text-sm text-ink-muted"
                   >
                     {tag}
                   </span>
@@ -289,30 +314,30 @@ export default function TodayPage() {
               </div>
             )}
 
-            {/* Primary Actions */}
-            <div className="pt-2 border-t border-border flex flex-wrap gap-2">
+            {/* Friendly Pill Action Bar */}
+            <div className="pt-3 border-t border-border flex flex-wrap gap-2.5">
               <Button
                 onClick={() => {
                   setSelectedPrompt(null);
                   setNoteModalOpen(true);
                 }}
-                className="flex-1"
+                className="flex-1 min-w-[160px]"
               >
-                <Heart className="w-4 h-4" /> Interested
+                <Heart className="w-4 h-4" /> I&apos;m Interested
               </Button>
               <Button
                 variant="secondary"
                 onClick={() => act(currentIntro.id, "save")}
                 disabled={submitting}
               >
-                <Bookmark className="w-4 h-4" /> Save
+                <Bookmark className="w-4 h-4" /> Save for Later
               </Button>
               <Button
                 variant="ghost"
                 onClick={() => act(currentIntro.id, "pass")}
                 disabled={submitting}
               >
-                <X className="w-4 h-4" /> Not for me
+                <X className="w-4 h-4" /> Not for Me
               </Button>
             </div>
           </Card>
@@ -322,10 +347,10 @@ export default function TodayPage() {
         <Modal
           open={noteModalOpen && Boolean(currentIntro)}
           onClose={() => setNoteModalOpen(false)}
-          title={`Send interest to ${currentIntro?.candidate?.firstName ?? ""}`}
+          title={`Say hello to ${currentIntro?.candidate?.firstName ?? ""}`}
         >
           {selectedPrompt && (
-            <div className="rounded-xl bg-surface-muted p-3 text-xs text-ink-muted">
+            <div className="rounded-2xl bg-surface-muted p-3.5 text-sm text-ink-muted">
               Replying to: <strong className="text-ink">{selectedPrompt}</strong>
             </div>
           )}
@@ -335,9 +360,9 @@ export default function TodayPage() {
             onChange={(e) => setNoteDraft(e.target.value)}
             maxLength={250}
             placeholder="Write a warm, specific opener (optional)..."
-            className="w-full rounded-xl border border-border bg-canvas p-3 text-sm"
+            className="w-full rounded-2xl border border-border bg-canvas p-3.5 text-base"
           />
-          <div className="flex gap-2">
+          <div className="flex gap-2.5">
             <Button
               variant="secondary"
               onClick={() => setNoteModalOpen(false)}
@@ -352,36 +377,45 @@ export default function TodayPage() {
                   currentIntro.id,
                   "interested",
                   noteDraft,
-                  currentIntro.candidate?.firstName
+                  currentIntro.candidate?.firstName,
+                  currentIntro.candidate?.avatarDataUri
                 )
               }
               disabled={submitting}
               className="flex-1"
             >
-              {submitting ? "Sending..." : "Send interest"}
+              {submitting ? "Sending..." : "Send Hello"}
             </Button>
           </div>
         </Modal>
 
-        {/* Mutual Match Celebration Modal */}
+        {/* Celebratory Mutual Match Modal with Side-by-Side Avatars */}
         <Modal
           open={Boolean(mutualConvId)}
           onClose={() => setMutualConvId(null)}
           title="It's mutual!"
         >
-          <div className="text-center space-y-3 py-2">
-            <div className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-success ring-4 ring-emerald-500/20 animate-pulse mx-auto">
-              <Heart className="w-7 h-7 fill-current" />
+          <div className="text-center space-y-4 py-2">
+            <div className="flex items-center justify-center gap-3">
+              <Avatar src={myAvatarUri} alt="You" size={68} rounded="full" />
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent ring-4 ring-rose-200/70 animate-pulse">
+                <Heart className="w-6 h-6 fill-current" />
+              </div>
+              {mutualAvatar && (
+                <Avatar src={mutualAvatar} alt={mutualName} size={68} rounded="full" />
+              )}
             </div>
-            <p className="font-serif text-2xl text-ink">{COPY.today.mutualToast}</p>
-            <p className="text-sm text-ink-muted">
-              You and <strong>{mutualName}</strong> both expressed interest. A conversation has been opened using 1 active slot.
+            <p className="font-serif text-2xl text-ink">
+              You and {mutualName} both said yes!
+            </p>
+            <p className="text-base text-ink-muted">
+              Ready to say hello? A calm conversation has been opened for you both.
             </p>
             <Link
               href={`/chats/${mutualConvId}`}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-success px-4 py-3 min-h-[44px] text-sm font-medium text-white"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#E65372] to-[#F27B73] px-5 py-3.5 min-h-[48px] text-base font-medium text-white shadow-md"
             >
-              Start talking <ArrowRight className="w-4 h-4" />
+              Start Talking <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </Modal>

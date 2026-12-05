@@ -3,9 +3,9 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mulaqaat — Fewer matches. Real meetings.",
+  title: "Mulaqaat — Fewer matches. Real coffee dates.",
   description:
-    "A trust-first dating web app for young Indian professionals. Three explained introductions a day, anti-ghosting care, and safer first meetings.",
+    "Three thoughtful introductions a day. Real coffee dates, no endless swiping. Built for young Indian professionals.",
 };
 
 export default function RootLayout({
@@ -18,26 +18,26 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col bg-canvas text-ink relative overflow-x-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(224,122,95,0.14),transparent_68%)]"
+          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(230,83,114,0.12),transparent_70%)]"
         />
         <div className="flex-1">{children}</div>
-        <footer className="border-t border-border bg-surface/60 py-6 px-4 text-xs text-ink-muted">
+        <footer className="border-t border-border bg-surface/80 py-6 px-4 text-sm text-ink-muted">
           <div className="mx-auto max-w-4xl flex flex-wrap items-center justify-between gap-3">
-            <span>Mulaqaat (Prototype) · Fewer matches. Real meetings.</span>
+            <span>Mulaqaat · Fewer matches. Real coffee dates.</span>
             <nav aria-label="Legal and safety" className="flex flex-wrap gap-4">
-              <Link href="/demo" className="hover:underline">
-                Demo Guide
+              <Link href="/demo" className="hover:text-accent transition">
+                30-Second Demo
               </Link>
-              <Link href="/legal/safety" className="hover:underline">
+              <Link href="/legal/safety" className="hover:text-accent transition">
                 Safety Center
               </Link>
-              <Link href="/legal/privacy" className="hover:underline">
+              <Link href="/legal/privacy" className="hover:text-accent transition">
                 Privacy
               </Link>
-              <Link href="/legal/terms" className="hover:underline">
+              <Link href="/legal/terms" className="hover:text-accent transition">
                 Terms
               </Link>
-              <Link href="/grievance" className="hover:underline">
+              <Link href="/grievance" className="hover:text-accent transition">
                 Grievance Officer
               </Link>
             </nav>
