@@ -21,6 +21,9 @@ Open **`/demo`** to try Mulaqaat in 30 seconds without signing up:
 - Click **Reset Demo Data** at the top right of `/demo` (available when `DEMO_MODE=true`).
 - This wipes all modified demo state (completed chats, blocks, kind goodbyes, coffee dates), clears the local **Demo Checklist**, and re-seeds all 30 demo profiles in a couple of seconds.
 
+### In-App Quick Help (`?` Icon)
+- Tap the **`?`** icon in the top navigation bar on any authenticated screen (`/today`, `/chats`, `/plus`, `/settings`, `/admin`) to open the instant 4-question FAQ drawer (*Why 3 matches/day?*, *How to hide from coworkers?*, *Why phone numbers unlock after 5 messages?*, *How the Coffee Date safety link works?*).
+
 *(All demo profiles and persona messages are labelled **(Demo)** and **Demo persona**.)*
 
 ---

@@ -68,6 +68,30 @@ export default function LandingPage() {
           aria-hidden="true"
           className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 h-48 w-96 rounded-full bg-rose-300/25 blur-3xl -z-10"
         />
+        {/* Ultra-minimal margin hearts (desktop only, never over text) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden md:block absolute inset-y-0 -left-10 w-10 -z-10"
+        >
+          <Heart className="w-4 h-4 text-accent/20 fill-current animate-heart-drift absolute top-10 left-2" />
+          <Heart
+            className="w-3.5 h-3.5 text-accent/15 fill-current animate-heart-drift absolute top-44 left-5"
+            style={{ animationDelay: "2s" }}
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden md:block absolute inset-y-0 -right-10 w-10 -z-10"
+        >
+          <Heart
+            className="w-3.5 h-3.5 text-accent/15 fill-current animate-heart-drift absolute top-16 right-4"
+            style={{ animationDelay: "1s" }}
+          />
+          <Heart
+            className="w-4 h-4 text-accent/20 fill-current animate-heart-drift absolute top-52 right-1"
+            style={{ animationDelay: "3s" }}
+          />
+        </div>
         <Badge tone="accent">Fewer matches. Real coffee dates.</Badge>
         <h1 className="font-serif text-3xl sm:text-5xl leading-[1.12] text-ink">
           Three thoughtful introductions a day. Real coffee dates, no endless swiping.
@@ -92,7 +116,7 @@ export default function LandingPage() {
         </div>
 
         {/* Cute Mini Visual Preview Card */}
-        <div className="pt-3">
+        <div className="pt-3 animate-gentle-float">
           <Card className="max-w-md mx-auto text-left space-y-3 bg-surface/95">
             <div className="flex items-center justify-between">
               <div className="flex items-center -space-x-3">

@@ -55,6 +55,7 @@ export default function TodayPage() {
   const [mutualConvId, setMutualConvId] = useState<string | null>(null);
   const [mutualName, setMutualName] = useState<string>("");
   const [mutualAvatar, setMutualAvatar] = useState<string>("");
+  const [heartBurst, setHeartBurst] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<string>("");
 
@@ -146,6 +147,10 @@ export default function TodayPage() {
       setNoteModalOpen(false);
       setNoteDraft("");
       setActiveIndex(0);
+      if (action === "interested") {
+        setHeartBurst(true);
+        setTimeout(() => setHeartBurst(false), 1200);
+      }
       if (data.mutual && data.conversationId) {
         markDemoStepDone("matched");
         setMutualName(candidateFirstName ?? "your match");
@@ -395,7 +400,24 @@ export default function TodayPage() {
           onClose={() => setMutualConvId(null)}
           title="It's mutual!"
         >
-          <div className="text-center space-y-4 py-2">
+          <div className="text-center space-y-4 py-2 relative overflow-hidden">
+            {heartBurst && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-10 flex justify-center gap-4"
+              >
+                {[-32, -16, 0, 16, 32].map((offset, idx) => (
+                  <Heart
+                    key={offset}
+                    className="w-4 h-4 text-accent fill-current animate-heart-burst"
+                    style={{
+                      transform: `translateX(${offset}px)`,
+                      animationDelay: `${idx * 80}ms`,
+                    }}
+                  />
+                ))}
+              </div>
+            )}
             <div className="flex items-center justify-center gap-3">
               <Avatar src={myAvatarUri} alt="You" size={68} rounded="full" />
               <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent ring-4 ring-rose-200/70 animate-pulse">
