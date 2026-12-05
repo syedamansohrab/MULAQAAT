@@ -1,5 +1,7 @@
 # Mulaqaat — Fewer Matches. Real Coffee Dates.
 
+[![CI](https://github.com/syedamansohrab/MULAQAAT/actions/workflows/ci.yml/badge.svg)](https://github.com/syedamansohrab/MULAQAAT/actions/workflows/ci.yml)
+
 > **Live App:** https://mulaqaat-dun.vercel.app  
 > **30-Second Evaluator Demo:** https://mulaqaat-dun.vercel.app/demo *(No sign-up required)*
 
@@ -65,6 +67,20 @@ Includes an 18+ age gate (rejects underage DOBs without storing PII), granular c
 | Database & ORM | PostgreSQL (Neon Serverless, pooled), Drizzle ORM |
 | Testing | Vitest (Unit + PGlite Postgres Integration + Route Authz Audit) |
 | Deployment & Monitoring | Vercel, GitHub Actions CI, UptimeRobot (5-min `/api/health` keep-alive) |
+
+---
+
+## Production Roadmap & Architectural Trade-offs
+
+Built to run at **₹0** with zero cold-start traps while keeping a clear, documented path to 50,000+ MAU:
+
+| Concern | Current Prototype Choice | Why (Trade-off) | Production Upgrade at Scale |
+|---|---|---|---|
+| **Real-time chat** | 3-second foreground polling (`/api/conversations/[id]/messages`) | Serverless-safe on Vercel Hobby; zero WebSocket host cost | Managed Pub/Sub (Ably/Pusher) or dedicated WebSocket gateway |
+| **Rate limiting** | Postgres-backed `rate_limits` table (`src/lib/rate-limit.ts`) | Eliminates a separate Redis service at MVP scale | Upstash Redis sliding-window rate limiter at the edge |
+| **Scheduled jobs** | Lazy evaluation on read + daily Vercel Cron (`/api/cron/sweep`) | State machine stays accurate even if cron runs late | Inngest / BullMQ worker queues for 7:00 PM IST batch drops |
+| **Media & avatars** | Deterministic illustrated SVG avatars (`src/domain/avatars.ts`) | Eliminates EXIF/GPS leaks, NCII risk, and real-face demo data | S3 / Cloudflare R2 private buckets + signed URLs + `sharp` re-encoding |
+| **Observability & email** | `/api/health` (`SELECT 1` DB check) + `Mailer` interface (`console` / `brevo`) | Swappable via interface without touching auth logic | Sentry error tracking + Resend / AWS SES verified sender |
 
 ---
 
