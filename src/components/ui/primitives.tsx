@@ -12,6 +12,8 @@ import {
   LogOut,
   Crown,
   X,
+  HelpCircle,
+  ChevronDown,
 } from "lucide-react";
 
 export function Avatar({
@@ -147,9 +149,30 @@ export function Modal({
   );
 }
 
+const FAQ_ITEMS = [
+  {
+    q: "Why do I only get 3 matches a day?",
+    a: "Endless swiping causes burnout. Three explained introductions at 7:00 PM IST keep discovery calm so you can focus on real conversations.",
+  },
+  {
+    q: "How do I hide my profile from coworkers?",
+    a: "Add your company or college domain (e.g. infosys.com) in Settings → Privacy Shields. It works both ways — neither of you will ever see the other.",
+  },
+  {
+    q: "Why can't I send my phone number yet?",
+    a: "To stop spam and early-chat scams, phone numbers, links, and UPI IDs unlock after 5 messages — or as soon as you both plan a Coffee Date.",
+  },
+  {
+    q: "How does the Coffee Date safety link work?",
+    a: "It creates a private, no-login card for a friend or parent showing only your first names, café, and time (zero chat history) and expires 2 hours after the meet.",
+  },
+];
+
 export function AppHeader({ isModerator = false }: { isModerator?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [helpOpen, setHelpOpen] = React.useState(false);
+  const [openFaqIdx, setOpenFaqIdx] = React.useState<number | null>(0);
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -196,6 +219,14 @@ export function AppHeader({ isModerator = false }: { isModerator?: boolean }) {
               );
             })}
             <button
+              onClick={() => setHelpOpen(true)}
+              aria-label="Help and FAQ"
+              title="Quick Help"
+              className="inline-flex items-center justify-center rounded-full p-2.5 min-h-[44px] min-w-[44px] text-ink-muted hover:text-ink hover:bg-surface-muted"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+            <button
               onClick={handleLogout}
               aria-label="Log out"
               className="inline-flex items-center justify-center rounded-full p-2.5 min-h-[44px] min-w-[44px] text-ink-muted hover:text-ink hover:bg-surface-muted"
@@ -203,15 +234,53 @@ export function AppHeader({ isModerator = false }: { isModerator?: boolean }) {
               <LogOut className="w-4 h-4" />
             </button>
           </nav>
-          <button
-            onClick={handleLogout}
-            aria-label="Log out"
-            className="sm:hidden inline-flex items-center justify-center rounded-full p-2 min-h-[44px] min-w-[44px] text-ink-muted hover:text-ink"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          <div className="sm:hidden flex items-center gap-1">
+            <button
+              onClick={() => setHelpOpen(true)}
+              aria-label="Help and FAQ"
+              className="inline-flex items-center justify-center rounded-full p-2 min-h-[44px] min-w-[44px] text-ink-muted hover:text-ink"
+            >
+              <HelpCircle className="w-5 h-5" />
+            </button>
+            <button
+              onClick={handleLogout}
+              aria-label="Log out"
+              className="inline-flex items-center justify-center rounded-full p-2 min-h-[44px] min-w-[44px] text-ink-muted hover:text-ink"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
+          </div>
         </div>
       </header>
+
+      <Modal open={helpOpen} onClose={() => setHelpOpen(false)} title="Quick Help">
+        <div className="space-y-2.5">
+          {FAQ_ITEMS.map((item, idx) => {
+            const isOpen = openFaqIdx === idx;
+            return (
+              <div key={item.q} className="rounded-2xl border border-border bg-canvas/70 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                  className="w-full flex items-center justify-between gap-2 p-3.5 text-left text-sm sm:text-base font-medium text-ink"
+                >
+                  <span>{item.q}</span>
+                  <ChevronDown
+                    className={`w-4 h-4 shrink-0 text-ink-muted transition-transform ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <p className="px-3.5 pb-3.5 text-sm text-ink-muted leading-relaxed">
+                    {item.a}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Modal>
 
       {/* Mobile Bottom Tab Bar */}
       <nav
