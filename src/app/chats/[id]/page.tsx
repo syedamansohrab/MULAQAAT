@@ -179,6 +179,8 @@ export default function ChatDetailPage({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "accept", chosenSlot }),
     });
+    setToast("Meet confirmed! Your Trusted-Contact safety link is ready.");
+    setTimeout(() => setToast(null), 4000);
     await fetchChat();
   }
 
@@ -404,24 +406,39 @@ export default function ChatDetailPage({
         )}
 
         {!state.startsWith("CLOSED_") && state !== "RESTING" && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendMessage(false);
-            }}
-            className="flex gap-2"
-          >
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Write a thoughtful message (max 1000 chars)..."
-              maxLength={1000}
-              className="flex-1 rounded-xl border border-border bg-surface px-3.5 py-2.5 min-h-[44px] text-sm"
-            />
-            <Button type="submit">
-              <Send className="w-4 h-4" /> Send
-            </Button>
-          </form>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[11px] text-ink-muted px-1">
+              {state === "MEET_PLANNED" || state === "MET" || messages.length >= 5 ? (
+                <span className="text-success font-medium">
+                  Contact sharing unlocked
+                </span>
+              ) : (
+                <span>
+                  Safety guard: {5 - messages.length} message
+                  {5 - messages.length === 1 ? "" : "s"} until phone/link sharing unlocks (or plan a meet)
+                </span>
+              )}
+              <span>Max 1,000 chars</span>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendMessage(false);
+              }}
+              className="flex gap-2"
+            >
+              <input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Write a thoughtful message..."
+                maxLength={1000}
+                className="flex-1 rounded-xl border border-border bg-surface px-3.5 py-2.5 min-h-[44px] text-sm"
+              />
+              <Button type="submit">
+                <Send className="w-4 h-4" /> Send
+              </Button>
+            </form>
+          </div>
         )}
 
         {/* Modals */}
@@ -444,6 +461,35 @@ export default function ChatDetailPage({
 
         <Modal open={showMeet} onClose={() => setShowMeet(false)} title="Propose a public first meet">
           <form onSubmit={proposeMeet} className="space-y-3">
+            <div>
+              <p className="text-xs font-medium text-ink-muted mb-1.5">
+                Quick-pick Partner Cafés (Bengaluru)
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { name: "Third Wave Coffee", area: "Indiranagar, Bengaluru" },
+                  { name: "Blue Tokai", area: "Koramangala, Bengaluru" },
+                  { name: "Matteo Coffea", area: "Church St, Bengaluru" },
+                  { name: "Araku Coffee", area: "Indiranagar, Bengaluru" },
+                ].map((cafe) => (
+                  <button
+                    key={cafe.name}
+                    type="button"
+                    onClick={() => {
+                      setVenueName(cafe.name);
+                      setVenueArea(cafe.area);
+                    }}
+                    className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                      venueName === cafe.name
+                        ? "border-accent bg-accent-soft text-accent font-medium"
+                        : "border-border bg-canvas text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {cafe.name} · {cafe.area.split(",")[0]}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div>
               <label className="text-xs font-medium text-ink-muted">Public café or venue</label>
               <input

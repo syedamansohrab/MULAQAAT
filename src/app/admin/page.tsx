@@ -82,13 +82,39 @@ export default function AdminPage() {
             </h2>
             <Badge tone="success">Meet-through rate: {meetThroughRate}%</Badge>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {Object.entries(funnel).map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-border p-3 bg-canvas">
-                <p className="text-xs text-ink-muted">{k.replaceAll("_", " ")}</p>
-                <p className="text-2xl font-semibold text-ink mt-1">{v}</p>
-              </div>
-            ))}
+          <div className="space-y-3">
+            {(() => {
+              const entries = Object.entries(funnel);
+              const maxVal = Math.max(1, ...entries.map(([, v]) => v));
+              return entries.map(([k, v], idx) => {
+                const prevVal = idx > 0 ? entries[idx - 1][1] : v;
+                const conv =
+                  idx === 0
+                    ? "100%"
+                    : prevVal > 0
+                      ? `${Math.round((v / prevVal) * 100)}%`
+                      : "0%";
+                const widthPct = Math.max(4, Math.round((v / maxVal) * 100));
+                return (
+                  <div key={k} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-ink capitalize">
+                        {k.replaceAll("_", " ")}
+                      </span>
+                      <span className="text-ink-muted font-mono">
+                        {v} {idx > 0 && <span className="text-accent">({conv} step)</span>}
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full rounded-full bg-surface-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#D96B52] to-[#C87D4B] transition-all"
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              });
+            })()}
           </div>
         </Card>
 

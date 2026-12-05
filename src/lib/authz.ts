@@ -7,6 +7,7 @@ export const PUBLIC_ROUTES = [
   "/api/auth/verify-otp",
   "/api/auth/login",
   "/api/auth/demo-login",
+  "/api/demo/reset",
   "/api/s/[token]",
   "/api/billing/webhook",
   "/api/cron/sweep",

@@ -49,26 +49,55 @@ export default function TodayPage() {
   const [mutualConvId, setMutualConvId] = useState<string | null>(null);
   const [mutualName, setMutualName] = useState<string>("");
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [countdown, setCountdown] = useState<string>("");
 
-  const loadToday = useCallback(async () => {
-    setLoading(true);
-    const res = await fetch("/api/today");
-    if (res.status === 401) {
-      router.push("/login");
-      return;
-    }
-    const data = await res.json();
-    if (data.needsOnboarding) {
-      router.push("/onboarding");
-      return;
-    }
-    setIntros(data.intros ?? []);
-    setLoading(false);
-  }, [router]);
+  const loadToday = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      const res = await fetch("/api/today");
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      const data = await res.json();
+      if (data.needsOnboarding) {
+        router.push("/onboarding");
+        return;
+      }
+      setIntros(data.intros ?? []);
+      if (!silent) setLoading(false);
+    },
+    [router]
+  );
 
   useEffect(() => {
-    loadToday();
+    loadToday(false);
+    const poll = setInterval(() => {
+      if (document.visibilityState === "visible") loadToday(true);
+    }, 3000);
+    return () => clearInterval(poll);
   }, [loadToday]);
+
+  useEffect(() => {
+    function updateCountdown() {
+      const now = new Date();
+      const istOffsetMs = 5.5 * 60 * 60 * 1000;
+      const istNow = new Date(now.getTime() + istOffsetMs);
+      const target = new Date(istNow);
+      target.setUTCHours(19, 0, 0, 0);
+      if (istNow.getTime() >= target.getTime()) {
+        target.setUTCDate(target.getUTCDate() + 1);
+      }
+      const diffSec = Math.max(0, Math.floor((target.getTime() - istNow.getTime()) / 1000));
+      const h = String(Math.floor(diffSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
+      const s = String(diffSec % 60).padStart(2, "0");
+      setCountdown(`${h}h ${m}m ${s}s`);
+    }
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const visibleIntros = intros.filter(
     (i) => i.status === "pending" || i.status === "saved"
@@ -154,9 +183,14 @@ export default function TodayPage() {
             <div />
           </Card>
         ) : !currentIntro || !currentIntro.candidate ? (
-          <Card className="text-center py-12 space-y-3">
+          <Card className="text-center py-12 space-y-4">
             <Sparkles className="w-8 h-8 text-accent mx-auto" />
             <h2 className="font-serif text-2xl text-ink">{COPY.today.emptyTitle}</h2>
+            {countdown && (
+              <div className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-soft px-4 py-1.5 text-sm font-mono text-accent">
+                Next drop in {countdown}
+              </div>
+            )}
             <p className="text-sm text-ink-muted max-w-md mx-auto">
               {COPY.today.emptySubtitle}
             </p>
@@ -336,8 +370,8 @@ export default function TodayPage() {
           title="It's mutual!"
         >
           <div className="text-center space-y-3 py-2">
-            <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15 text-success mx-auto">
-              <Heart className="w-6 h-6" />
+            <div className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-success ring-4 ring-emerald-500/20 animate-pulse mx-auto">
+              <Heart className="w-7 h-7 fill-current" />
             </div>
             <p className="font-serif text-2xl text-ink">{COPY.today.mutualToast}</p>
             <p className="text-sm text-ink-muted">

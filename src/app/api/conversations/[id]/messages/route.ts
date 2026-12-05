@@ -149,7 +149,12 @@ export const POST = withAuth<{ params: Promise<{ id: string }> }>(
       .from(messages)
       .where(eq(messages.conversationId, conv.id));
 
-    const safety = evaluateMessageSafety(parsed.data.body, existingMsgs.length + 1);
+    const isMeetPlanned = conv.state === "MEET_PLANNED" || conv.state === "MET";
+    const safety = evaluateMessageSafety(
+      parsed.data.body,
+      existingMsgs.length + 1,
+      isMeetPlanned
+    );
     if (safety.action === "block") {
       return NextResponse.json(
         { error: safety.reason, safetyAction: "block", flags: safety.flags },

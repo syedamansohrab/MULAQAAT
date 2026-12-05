@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Shield } from "lucide-react";
+import { ArrowLeft, RotateCcw, Shield } from "lucide-react";
 import { generateAvatarDataUri } from "@/domain/avatars";
 import { Avatar, Badge, Button, Card } from "@/components/ui/primitives";
 
@@ -33,10 +33,31 @@ const WALKTHROUGH_STEPS = [
 export default function DemoGuidePage() {
   const router = useRouter();
   const [loading, setLoading] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
+  const [resetMsg, setResetMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const ananyaAvatar = generateAvatarDataUri("eval-a-ananya", 0);
   const rohitAvatar = generateAvatarDataUri("eval-b-rohit", 1);
+
+  async function handleResetDemo() {
+    setResetting(true);
+    setResetMsg(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/demo/reset", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Reset failed");
+        return;
+      }
+      setResetMsg("Demo data reset! Ananya, Rohit, and Moderator are back to a fresh state.");
+    } catch {
+      setError("Network error while resetting demo.");
+    } finally {
+      setResetting(false);
+    }
+  }
 
   async function loginAs(
     account: "eval.a@demo.invalid" | "eval.b@demo.invalid" | "mod@demo.invalid"
@@ -64,15 +85,32 @@ export default function DemoGuidePage() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 space-y-8 relative">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"
         >
           <ArrowLeft className="w-4 h-4" /> Back to home
         </Link>
-        <Badge tone="accent">Evaluator Guide · 3 min</Badge>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            onClick={handleResetDemo}
+            disabled={resetting}
+            className="min-h-[38px] py-1.5 px-3 text-xs"
+          >
+            <RotateCcw className={`w-3.5 h-3.5 ${resetting ? "animate-spin" : ""}`} />
+            {resetting ? "Resetting..." : "Reset Demo Data"}
+          </Button>
+          <Badge tone="accent">Evaluator Guide · 3 min</Badge>
+        </div>
       </div>
+
+      {resetMsg && (
+        <div className="animate-pop-in rounded-2xl border border-success/40 bg-emerald-500/10 p-3.5 text-sm text-success">
+          {resetMsg}
+        </div>
+      )}
 
       <section className="space-y-3 max-w-xl">
         <h1 className="font-serif text-4xl sm:text-5xl text-ink leading-tight">

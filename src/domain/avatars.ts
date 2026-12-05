@@ -33,10 +33,13 @@ export const AVATAR_PRESETS = [
 export function generateAvatarDataUri(seed: string, paletteOverride?: number): string {
   const h = hashSeed(seed);
   const p = PALETTES[(paletteOverride ?? h) % PALETTES.length];
-  const glasses = h % 3 === 0;
-  const hairVariant = h % 4;
-  const hasBeard = h % 5 === 1;
-  const hasEarrings = h % 4 === 2;
+  const isAnanya = seed.includes("ananya") || seed.includes("eval-a");
+  const isRohit = seed.includes("rohit") || seed.includes("eval-b");
+
+  const glasses = isRohit ? true : isAnanya ? false : h % 3 === 0;
+  const hairVariant = isAnanya ? 1 : isRohit ? 0 : h % 4;
+  const hasBeard = isAnanya ? false : isRohit ? true : h % 5 === 1;
+  const hasEarrings = isAnanya ? true : isRohit ? false : h % 4 === 2;
   const smileWide = h % 2 === 0;
 
   const backHair =

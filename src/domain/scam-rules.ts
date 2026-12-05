@@ -82,7 +82,8 @@ function containsAny(lower: string, phrases: string[]): boolean {
 
 export function evaluateMessageSafety(
   text: string,
-  messageIndexInConversation: number
+  messageIndexInConversation: number,
+  isMeetPlanned = false
 ): ScamEvaluation {
   const flags: ScamRuleCategory[] = [];
   const lower = text.toLowerCase();
@@ -95,7 +96,7 @@ export function evaluateMessageSafety(
   if (containsAny(lower, OFF_PLATFORM_PHRASES)) flags.push("OFF_PLATFORM_PUSH");
   if (containsAny(lower, URGENCY_PHRASES)) flags.push("URGENCY");
 
-  const isEarlyMessage = messageIndexInConversation <= EARLY_MESSAGE_GUARD_COUNT;
+  const isEarlyMessage = !isMeetPlanned && messageIndexInConversation <= EARLY_MESSAGE_GUARD_COUNT;
 
   if (isEarlyMessage && (flags.includes("URL") || flags.includes("PHONE") || flags.includes("UPI"))) {
     return {
