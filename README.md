@@ -58,6 +58,14 @@ Includes an 18+ age gate (rejects underage DOBs without storing PII), granular c
 
 ---
 
+## Production Rigor & Testing
+
+* **CI/CD & Verification (`.github/workflows/ci.yml`):** Every push runs ESLint, strict TypeScript (`tsc --noEmit`), **22 Vitest tests** (state-machine lifecycle, 2,000-member 14-day matching simulation, 60-message scam-rule eval, 18+ age gate), **PGlite** Postgres integration tests, and an automated **route-authorization audit** (`tests/security/routes-authz.spec.ts`).
+* **Abuse & Security Controls:** Postgres-backed rate limiting (`src/lib/rate-limit.ts`) on `/api/auth/signup` and `/api/auth/login`, 5-attempt OTP lockout, `CRON_SECRET`-authenticated daily sweeps (`/api/cron/sweep`), and **HMAC-SHA256** webhook signature verification (`/api/billing/webhook`).
+* **Observability:** Database-level health check (`/api/health` executing `SELECT 1` against Neon Postgres), monitored every 5 minutes via UptimeRobot.
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |

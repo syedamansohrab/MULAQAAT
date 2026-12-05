@@ -153,9 +153,9 @@ export default function LandingPage() {
       <section className="text-center pb-4">
         <Link
           href="/demo"
-          className="inline-flex items-center gap-2 rounded-full bg-surface border border-border px-6 py-3 min-h-[48px] text-base font-medium text-ink hover:bg-accent-soft/50 transition"
+          className="inline-flex items-center gap-2 rounded-full bg-surface border border-border px-5 sm:px-6 py-3 min-h-[46px] text-sm sm:text-base font-medium text-ink hover:bg-accent-soft/50 transition whitespace-nowrap"
         >
-          See how Ananya &amp; Rohit match in 30 seconds <ArrowRight className="w-4 h-4 text-accent" />
+          See Ananya &amp; Rohit match in 30s <ArrowRight className="w-4 h-4 text-accent shrink-0" />
         </Link>
       </section>
     </main>
