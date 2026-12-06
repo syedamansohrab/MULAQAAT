@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, or } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { blocks, dailyIntros, privacyRules, profiles, users } from "@/db/schema";
@@ -31,11 +31,12 @@ export const GET = withAuth(async (_req, user) => {
     return NextResponse.json({ needsOnboarding: true, intros: [] });
   }
 
-  // Check if already generated for today
+  // Check if already generated for today (highest compatibility score first)
   let existing = await db
     .select()
     .from(dailyIntros)
-    .where(and(eq(dailyIntros.userId, user.id), eq(dailyIntros.introDate, todayStr)));
+    .where(and(eq(dailyIntros.userId, user.id), eq(dailyIntros.introDate, todayStr)))
+    .orderBy(desc(dailyIntros.score));
 
   if (existing.length === 0 && !myProfile.isPaused) {
     const allProfiles = await db
