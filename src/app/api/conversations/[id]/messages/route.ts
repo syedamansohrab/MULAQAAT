@@ -145,14 +145,15 @@ export const POST = withAuth<{ params: Promise<{ id: string }> }>(
     }
 
     const existingMsgs = await db
-      .select({ id: messages.id })
+      .select({ id: messages.id, isDemoPersona: messages.isDemoPersona })
       .from(messages)
       .where(eq(messages.conversationId, conv.id));
 
+    const humanMessageCount = existingMsgs.filter((m) => !m.isDemoPersona).length;
     const isMeetPlanned = conv.state === "MEET_PLANNED" || conv.state === "MET";
     const safety = evaluateMessageSafety(
       parsed.data.body,
-      existingMsgs.length + 1,
+      humanMessageCount + 1,
       isMeetPlanned
     );
     if (safety.action === "block") {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, use } from "react";
+import { useCallback, useEffect, useRef, useState, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -58,6 +58,8 @@ export default function ChatDetailPage({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [meetPlan, setMeetPlan] = useState<MeetPlan | null>(null);
   const [draft, setDraft] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const sendingRef = useRef(false);
   const [isTyping, setIsTyping] = useState(false);
   const [warningPrompt, setWarningPrompt] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -98,44 +100,51 @@ export default function ChatDetailPage({
   }, [fetchChat]);
 
   async function sendMessage(acknowledgeWarning = false) {
-    if (!draft.trim()) return;
+    if (sendingRef.current || !draft.trim()) return;
+    sendingRef.current = true;
+    setIsSending(true);
     setError(null);
     const bodyText = draft;
-    const res = await fetch(`/api/conversations/${id}/messages`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        body: bodyText,
-        clientMsgId: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        acknowledgeWarning,
-      }),
-    });
-    const data = await res.json();
-    if (res.status === 422 && data.safetyAction === "warn") {
-      markDemoStepDone("testedGuard");
-      setWarningPrompt(data.error);
-      return;
-    }
-    if (res.status === 422 && data.safetyAction === "block") {
-      markDemoStepDone("testedGuard");
-      setError(data.error ?? "Message blocked by safety guard");
-      return;
-    }
-    if (!res.ok) {
-      setError(data.error ?? "Could not send message");
-      return;
-    }
-    setWarningPrompt(null);
-    setDraft("");
+    try {
+      const res = await fetch(`/api/conversations/${id}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          body: bodyText,
+          clientMsgId: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          acknowledgeWarning,
+        }),
+      });
+      const data = await res.json();
+      if (res.status === 422 && data.safetyAction === "warn") {
+        markDemoStepDone("testedGuard");
+        setWarningPrompt(data.error);
+        return;
+      }
+      if (res.status === 422 && data.safetyAction === "block") {
+        markDemoStepDone("testedGuard");
+        setError(data.error ?? "Message blocked by safety guard");
+        return;
+      }
+      if (!res.ok) {
+        setError(data.error ?? "Could not send message");
+        return;
+      }
+      setWarningPrompt(null);
+      setDraft("");
 
-    if (data.personaReply) {
-      setIsTyping(true);
-      setTimeout(async () => {
-        setIsTyping(false);
+      if (data.personaReply) {
+        setIsTyping(true);
+        setTimeout(async () => {
+          setIsTyping(false);
+          await fetchChat();
+        }, 900);
+      } else {
         await fetchChat();
-      }, 900);
-    } else {
-      await fetchChat();
+      }
+    } finally {
+      sendingRef.current = false;
+      setIsSending(false);
     }
   }
 
@@ -438,39 +447,44 @@ export default function ChatDetailPage({
           </Card>
         )}
 
-        {!state.startsWith("CLOSED_") && state !== "RESTING" && (
-          <div className="space-y-2">
-            <p className="text-xs sm:text-sm text-ink-muted px-1">
-              {state === "MEET_PLANNED" || state === "MET" || messages.length >= 5 ? (
-                <span className="text-success font-medium">
-                  Phone numbers &amp; links unlocked
-                </span>
-              ) : (
-                <span>
-                  For your safety, phone numbers and links unlock after 5 messages ({5 - messages.length} left)—or as soon as you plan a coffee date.
-                </span>
-              )}
-            </p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendMessage(false);
-              }}
-              className="flex gap-2"
-            >
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Write a warm message..."
-                maxLength={1000}
-                className="flex-1 rounded-full border border-border bg-surface px-5 py-3 min-h-[48px] text-base"
-              />
-              <Button type="submit">
-                <Send className="w-4 h-4" /> Send
-              </Button>
-            </form>
-          </div>
-        )}
+        {!state.startsWith("CLOSED_") && state !== "RESTING" && (() => {
+          const humanCount = messages.filter((m) => !m.isDemoPersona).length;
+          const isUnlocked = state === "MEET_PLANNED" || state === "MET" || humanCount >= 5;
+          return (
+            <div className="space-y-2">
+              <p className="text-xs sm:text-sm text-ink-muted px-1">
+                {isUnlocked ? (
+                  <span className="text-success font-medium">
+                    Phone numbers &amp; links unlocked
+                  </span>
+                ) : (
+                  <span>
+                    For your safety, phone numbers and links unlock after 5 messages ({5 - humanCount} left)—or as soon as you plan a coffee date.
+                  </span>
+                )}
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendMessage(false);
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="Write a warm message..."
+                  maxLength={1000}
+                  disabled={isSending}
+                  className="flex-1 rounded-full border border-border bg-surface px-5 py-3 min-h-[48px] text-base disabled:opacity-60"
+                />
+                <Button type="submit" disabled={isSending || !draft.trim()}>
+                  <Send className="w-4 h-4" /> {isSending ? "Sending..." : "Send"}
+                </Button>
+              </form>
+            </div>
+          );
+        })()}
 
         {/* Modals */}
         <Modal open={showExit} onClose={() => setShowExit(false)} title="Send a kind goodbye">

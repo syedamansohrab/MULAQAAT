@@ -189,7 +189,7 @@ export function AppHeader({ isModerator = false }: { isModerator?: boolean }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface">
         <div className="mx-auto max-w-4xl px-4 h-16 flex items-center justify-between gap-2">
           <Link href="/today" className="flex items-center gap-2.5">
             <span className="font-serif text-2xl sm:text-3xl tracking-tight text-ink">

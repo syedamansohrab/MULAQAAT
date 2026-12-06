@@ -16,7 +16,7 @@ export function generateDemoPersonaReply(
   if (!isDemoMode()) return null;
   const lower = userMessage.toLowerCase();
   if (lower.includes("coffee") || lower.includes("meet") || lower.includes("saturday") || lower.includes("sunday")) {
-    return `[Demo persona — ${counterpartFirstName}] A quiet café sounds lovely! Feel free to tap "Plan a first meet" above and propose two time slots.`;
+    return `[Demo persona — ${counterpartFirstName}] A quiet café sounds lovely! Feel free to tap "Plan a Coffee Date" above and propose two time slots.`;
   }
   const reply = PERSONA_REPLIES[messageCount % PERSONA_REPLIES.length];
   return `[Demo persona — ${counterpartFirstName}] ${reply}`;
