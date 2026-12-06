@@ -60,6 +60,7 @@ export default function ChatDetailPage({
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
   const sendingRef = useRef(false);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [warningPrompt, setWarningPrompt] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -98,6 +99,10 @@ export default function ChatDetailPage({
     }, 3000);
     return () => clearInterval(interval);
   }, [fetchChat]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length, isTyping]);
 
   async function sendMessage(acknowledgeWarning = false) {
     if (sendingRef.current || !draft.trim()) return;
@@ -423,6 +428,7 @@ export default function ChatDetailPage({
               </div>
             </div>
           )}
+          <div ref={messagesEndRef} />
         </Card>
 
         {toast && (

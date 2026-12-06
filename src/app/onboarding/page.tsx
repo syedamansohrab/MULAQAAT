@@ -275,7 +275,17 @@ export default function OnboardingPage() {
             <Button variant="secondary" onClick={() => setStep(1)}>
               Back
             </Button>
-            <Button onClick={() => setStep(3)} className="flex-1">
+            <Button
+              onClick={() => {
+                if (firstName.trim().length < 2) {
+                  setError("Please enter your first name (at least 2 characters).");
+                  return;
+                }
+                setError(null);
+                setStep(3);
+              }}
+              className="flex-1"
+            >
               Continue to values cards
             </Button>
           </div>
