@@ -322,13 +322,19 @@ export default function TodayPage() {
             {/* Friendly Pill Action Bar */}
             <div className="pt-3 border-t border-border flex flex-wrap gap-2.5">
               <Button
-                onClick={() => {
-                  setSelectedPrompt(null);
-                  setNoteModalOpen(true);
-                }}
+                onClick={() =>
+                  act(
+                    currentIntro.id,
+                    "interested",
+                    undefined,
+                    currentIntro.candidate?.firstName,
+                    currentIntro.candidate?.avatarDataUri
+                  )
+                }
+                disabled={submitting}
                 className="flex-1 min-w-[160px]"
               >
-                <Heart className="w-4 h-4" /> I&apos;m Interested
+                <Heart className="w-4 h-4" /> {submitting ? "Sending..." : "I'm Interested"}
               </Button>
               <Button
                 variant="secondary"
