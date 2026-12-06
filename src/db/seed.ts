@@ -22,7 +22,7 @@ const FIRST_NAMES_WOMEN = [
   "Aishwarya", "Tanvi", "Nandini", "Sneha", "Aditi", "Priya",
 ];
 const FIRST_NAMES_MEN = [
-  "Rohit", "Arjun", "Vikram", "Siddharth", "Karan", "Aditya", "Nikhil",
+  "Kabir", "Arjun", "Vikram", "Siddharth", "Karan", "Aditya", "Nikhil",
   "Pranav", "Rahul", "Varun", "Akash", "Rohan", "Harsh", "Kunal",
 ];
 const CITIES = ["Bengaluru", "Pune", "Hyderabad", "Chennai", "NCR"];
@@ -200,7 +200,7 @@ export async function runSeed() {
       age: 24 + (i % 6),
       gender: isWoman ? "woman" : "man",
       interestedIn: isWoman ? ["man"] : ["woman"],
-      city: i < 18 ? "Bengaluru" : CITIES[i % CITIES.length],
+      city: i < 22 ? "Bengaluru" : CITIES[i % CITIES.length],
       roleTitle: ROLES[i % ROLES.length],
       intent: i < 15 ? "serious_dating" : INTENTS[i % INTENTS.length],
       valuesVector: Array.from({ length: 8 }, (_, k) => ((i + k) % 5) - 2),

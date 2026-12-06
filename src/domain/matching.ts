@@ -192,10 +192,13 @@ export function buildWhyYouTwo(
     reasons.push("Strong overlap on how you approach work, weekends, and relationships.");
   }
 
-  if (member.movedForWork && candidate.movedForWork) {
+  const sameCity = member.city.toLowerCase() === candidate.city.toLowerCase();
+  if (member.movedForWork && candidate.movedForWork && sameCity) {
     reasons.push(`You both moved to ${candidate.city} for work.`);
-  } else if (member.city.toLowerCase() === candidate.city.toLowerCase()) {
+  } else if (sameCity) {
     reasons.push(`You're both based in ${candidate.city}.`);
+  } else if (member.movedForWork && candidate.movedForWork) {
+    reasons.push("You both moved cities for work.");
   }
 
   const sharedInterests = member.interests.filter((i) =>
