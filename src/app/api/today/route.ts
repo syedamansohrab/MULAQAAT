@@ -16,10 +16,11 @@ import { getIstDateString } from "@/lib/clock";
 import { track } from "@/lib/events";
 import { getServerNow } from "@/lib/server-clock";
 
-export const GET = withAuth(async (_req, user) => {
+export const GET = withAuth(async (req, user) => {
   const db = getDb();
   const now = await getServerNow();
   const todayStr = getIstDateString(now);
+  const isSilentPoll = new URL(req.url).searchParams.get("silent") === "1";
 
   const [myProfile] = await db
     .select()
@@ -155,7 +156,7 @@ export const GET = withAuth(async (_req, user) => {
     }
   }
 
-  if (existing.length > 0) {
+  if (existing.length > 0 && !isSilentPoll) {
     await track("intro_viewed", user.id, { count: existing.length });
   }
 

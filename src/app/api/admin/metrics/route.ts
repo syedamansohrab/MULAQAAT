@@ -9,7 +9,7 @@ export const GET = withRole("moderator", async () => {
   const rows = await db
     .select({
       name: events.name,
-      count: sql<number>`count(*)::int`,
+      count: sql<number>`count(distinct ${events.userId})::int`,
     })
     .from(events)
     .groupBy(events.name);

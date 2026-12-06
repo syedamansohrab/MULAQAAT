@@ -389,24 +389,48 @@ export async function runSeed() {
     }
   }
 
-  // 8. Seed sample funnel events & 1 open moderation report for the Admin dashboard
-  const existingEvents = await db.select({ id: events.id }).from(events).limit(1);
-  if (existingEvents.length === 0) {
-    await db.insert(events).values([
-      { userId: evalAId, name: "signup", meta: { demo: true } },
-      { userId: evalAId, name: "onboarded", meta: { demo: true } },
-      { userId: evalAId, name: "intro_viewed", meta: { demo: true } },
-      { userId: evalBId, name: "signup", meta: { demo: true } },
-      { userId: evalBId, name: "onboarded", meta: { demo: true } },
-      { userId: evalBId, name: "interest_sent", meta: { demo: true } },
-    ]);
+  // 8. Seed realistic descending funnel events & 1 open moderation report for Admin dashboard
+  const allDemoIds = [evalAId, evalBId, ...createdCandidates];
+  const existingDemoEvents = await db
+    .select({ id: events.id })
+    .from(events)
+    .limit(1);
 
+  if (existingDemoEvents.length === 0) {
+    const stageCounts: Array<[string, number]> = [
+      ["signup", Math.min(29, allDemoIds.length)],
+      ["onboarded", Math.min(26, allDemoIds.length)],
+      ["intro_viewed", Math.min(22, allDemoIds.length)],
+      ["interest_sent", Math.min(16, allDemoIds.length)],
+      ["mutual", Math.min(10, allDemoIds.length)],
+      ["first_reply", Math.min(8, allDemoIds.length)],
+      ["meet_planned", Math.min(4, allDemoIds.length)],
+      ["meet_reported", Math.min(2, allDemoIds.length)],
+    ];
+
+    const funnelRows = stageCounts.flatMap(([name, count]) =>
+      allDemoIds.slice(0, count).map((uid) => ({
+        userId: uid,
+        name,
+        meta: { demo: true },
+      }))
+    );
+    await db.insert(events).values(funnelRows);
+  }
+
+  const openReports = await db
+    .select({ id: reports.id })
+    .from(reports)
+    .where(eq(reports.status, "open"))
+    .limit(1);
+
+  if (openReports.length === 0 && createdCandidates.length > 20) {
     await db.insert(reports).values({
       reporterId: evalAId,
       reportedUserId: createdCandidates[20],
       reason: "Suspicious off-platform push",
       details: "Sample seeded moderation ticket for evaluator review.",
-      contextSnapshot: { messagePreview: "[Demo] Sample flagged message" },
+      contextSnapshot: { messagePreview: "[Demo] Message me on Telegram urgently for crypto returns" },
       status: "open",
     });
   }

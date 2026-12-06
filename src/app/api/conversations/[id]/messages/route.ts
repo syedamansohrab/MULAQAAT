@@ -192,7 +192,7 @@ export const POST = withAuth<{ params: Promise<{ id: string }> }>(
       })
       .where(eq(conversations.id, conv.id));
 
-    if (existingMsgs.length === 0) {
+    if (humanMessageCount === 0) {
       await track("first_reply", user.id);
     }
 

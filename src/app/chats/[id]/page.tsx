@@ -198,6 +198,8 @@ export default function ChatDetailPage({
       body: JSON.stringify({ action: "accept", chosenSlot }),
     });
     markDemoStepDone("plannedMeet");
+    setError(null);
+    setWarningPrompt(null);
     setToast("Coffee date confirmed! Your Trusted-Contact safety link is ready.");
     setTimeout(() => setToast(null), 4000);
     await fetchChat();

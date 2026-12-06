@@ -62,7 +62,7 @@ export default function TodayPage() {
   const loadToday = useCallback(
     async (silent = false) => {
       if (!silent) setLoading(true);
-      const res = await fetch("/api/today");
+      const res = await fetch(silent ? "/api/today?silent=1" : "/api/today");
       if (res.status === 401) {
         router.push("/login");
         return;
